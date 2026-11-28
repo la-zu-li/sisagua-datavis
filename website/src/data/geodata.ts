@@ -1,4 +1,4 @@
-import d3 from "d3";
+import * as d3 from "d3";
 import { BRAZILLIAN_STATES_LIST, type BrazillianState } from "../constants";
 import type { MunicipalitiesGeoJSON } from "./data.types";
 

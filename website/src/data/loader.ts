@@ -1,4 +1,4 @@
-import d3 from "d3";
+import * as d3 from "d3";
 import type { Sample } from "./data.types";
 import type { BrazillianState } from "../constants";
 
