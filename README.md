@@ -30,3 +30,19 @@ And finally, run the script. It should download the dataset and save a filtered 
 ```bash
 python download_and_filter_data.py
 ```
+
+## Running the project
+
+In order to run the project locally, npm must be installed. After ensuring that, go to the root directory of this repo and run:
+
+```bash
+npm install
+```
+
+This should install all the project dependencies. After that, run:
+
+```bash
+npm run dev
+```
+
+That should start the local development server.
