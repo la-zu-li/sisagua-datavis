@@ -4,6 +4,7 @@
 **/tmp
 *.ipynb
 **/data/*.csv
+.vscode
 
 # Logs
 logs
