@@ -1,0 +1,27 @@
+{
+  "devDependencies": {
+    "@types/d3": "^7.4.3",
+    "@types/geojson": "^7946.0.16",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  },
+  "dependencies": {
+    "@types/vega": "^0.0.30",
+    "d3": "^7.9.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vega": "^6.4.0",
+    "vega-embed": "^7.4.0",
+    "vega-lite": "^6.5.0",
+    "vega-lite-api": "^6.0.0"
+  },
+  "scripts": {
+    "dev": "vite --config website/vite.config.ts",
+    "build": "tsc -p website/tsconfig.json && vite build --config website/vite.config.ts",
+    "preview": "vite preview --config website/vite.config.ts",
+    "typecheck": "tsc -p website/tsconfig.json"
+  }
+}
