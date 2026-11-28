@@ -1,0 +1,3 @@
+[submodule "website/data/geodata"]
+	path = website/data/geodata
+	url = git@github.com:la-zu-li/municipal-brazilian-geodata.git
