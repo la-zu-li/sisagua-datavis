@@ -1,6 +1,8 @@
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import type { BrazillianState } from "../constants";
 
+export type MotivoColeta = "Rotina" | "Denúncia" | "Surto" | "Desastre";
+export type TipoAbastecimento = "SAI" | "SAC" | "SAA";
 export interface Sample {
   "ID da amostra": string | number;
   "Região Geográfica": string;
@@ -8,8 +10,8 @@ export interface Sample {
   "Regional de Saúde": string;
   Município: string;
   "Código IBGE": string;
-  "Motivo da coleta": "Rotina" | "Denúncia" | "Surto" | "Desastre";
-  "Tipo da Forma de Abastecimento": "SAI" | "SAC" | "SAA";
+  "Motivo da coleta": MotivoColeta;
+  "Tipo da Forma de Abastecimento": TipoAbastecimento;
   "Nome da Forma de Abastecimento": string;
   "Data da Coleta": string | Date;
   "Procedência da Coleta": string;
