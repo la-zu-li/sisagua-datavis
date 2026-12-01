@@ -20,6 +20,13 @@ export const stateGeoFeatures = Object.fromEntries(
 
 export let filteredGeoFeatures = allFeatureLists.flat();
 
+export async function loadStateGeoData(uf: BrazillianState) {
+  const json = (await d3.json(
+    `data/geodata/minified/${uf}.min.json`,
+  )) as MunicipalitiesGeoJSON;
+  return json.features;
+}
+
 export function filterGeoData(uf: BrazillianState) {
   return (filteredGeoFeatures = stateGeoFeatures[uf]);
 }

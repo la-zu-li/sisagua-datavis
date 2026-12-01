@@ -1,4 +1,6 @@
-import ChartTipoAbastecimento from "./charts/ChartTipoAbastecimento";
+import ChartTipoAbastecimento from "./components/charts/ChartTipoAbastecimento";
+import ChartSimpleMap from "./components/charts/ChartSimpleMap";
+import { loadStateGeoData } from "./data/geodata";
 
 function App() {
   return (
@@ -7,7 +9,8 @@ function App() {
 
       <p>Análise de dados de vigilância da qualidade da água.</p>
 
-      <ChartTipoAbastecimento tipoAbastecimento="SAA" />
+      <ChartSimpleMap uf="MT" />
+      {/* <ChartTipoAbastecimento tipoAbastecimento="SAA" /> */}
     </main>
   );
 }
