@@ -13,11 +13,17 @@ export interface Sample {
   "Motivo da coleta": MotivoColeta;
   "Tipo da Forma de Abastecimento": TipoAbastecimento;
   "Nome da Forma de Abastecimento": string;
-  "Data da Coleta": string | Date;
+  date: Date;
   "Procedência da Coleta": string;
   Zona: string;
   "Categoria Área": string;
   Área: string;
+}
+
+export interface DataFilters {
+  uf?: BrazillianState;
+  dateStart?: Date | string;
+  dateEnd?: Date | string;
 }
 
 export type MunicipalityProperties = {

@@ -1,13 +1,7 @@
 import * as d3 from "d3";
-import type { Sample } from "./data.types";
-import type { BrazillianState } from "../constants";
+import type { Sample, DataFilters } from "./data.types";
 
-const sampleData: Sample[] = (await d3.csv(
-  "data/split_amostras.csv",
-)) as Sample[];
-export let filteredSampleData = sampleData;
-
-function countFormaAbastecimento(): {
+export function countFormaAbastecimento(samples: Sample[]): {
   geocodigo: string;
   SAA: number;
   SAI: number;
@@ -15,7 +9,7 @@ function countFormaAbastecimento(): {
 }[] {
   const municipios = new Map();
 
-  filteredSampleData.forEach((d) => {
+  samples.forEach((d) => {
     const geocodigo = d["Código IBGE"];
     const tipo = d["Tipo da Forma de Abastecimento"];
 
@@ -29,25 +23,39 @@ function countFormaAbastecimento(): {
     }
 
     municipios.get(geocodigo)[tipo]++;
-
-    // console.log(municipios.get(geocodigo));
   });
   return Array.from(municipios.values());
 }
 
-export let aggDataFormaAbastecimento = countFormaAbastecimento();
-
-export function setAggDataFormaAbastecimento() {
-  return (aggDataFormaAbastecimento = countFormaAbastecimento());
+export function loadSamples() {
+  return d3.csv("data/split_amostras.csv", (row) => ({
+    ...row,
+    date: new Date(row["Data da Coleta"]),
+  })) as unknown as Promise<Sample[]>;
 }
-
 export function filterSamples(
-  uf: BrazillianState,
-  dateStart: string,
-  dateEnd: string,
+  samples: Sample[],
+  { uf, dateStart, dateEnd }: DataFilters,
 ): Sample[] {
-  return (filteredSampleData = sampleData
-    .filter((d) => d.UF == uf)
-    .filter((d) => d["Data da Coleta"] <= new Date(dateEnd))
-    .filter((d) => d["Data da Coleta"] >= new Date(dateStart)));
+  let filteredSamples = samples;
+  if (uf) filteredSamples = filteredSamples.filter((d) => d.UF == uf);
+
+  console.log(filteredSamples[0]);
+  console.log(filteredSamples.length);
+
+  if (dateEnd)
+    filteredSamples = filteredSamples.filter(
+      (d) => d.date <= new Date(dateEnd),
+    );
+  console.log(filteredSamples.length);
+
+  if (dateStart)
+    filteredSamples = filteredSamples.filter(
+      (d) => d.date >= new Date(dateStart),
+    );
+  console.log(filteredSamples.length);
+
+  console.log(uf, dateStart, dateEnd);
+
+  return filteredSamples;
 }
