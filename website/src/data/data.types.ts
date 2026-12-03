@@ -4,20 +4,20 @@ import type { BrazillianState } from "../constants";
 export type MotivoColeta = "Rotina" | "Denúncia" | "Surto" | "Desastre";
 export type TipoAbastecimento = "SAI" | "SAC" | "SAA";
 export interface Sample {
-  "ID da amostra": string | number;
-  "Região Geográfica": string;
-  UF: BrazillianState;
-  "Regional de Saúde": string;
-  Município: string;
-  "Código IBGE": string;
-  "Motivo da coleta": MotivoColeta;
-  "Tipo da Forma de Abastecimento": TipoAbastecimento;
-  "Nome da Forma de Abastecimento": string;
+  idAmostra: string | number;
+  regiaoGeografica: string;
+  uf: BrazillianState;
+  regionalSaude: string;
+  nomeMunicipio: string;
+  geocodigo: string;
+  motivoColeta: MotivoColeta;
+  tipoAbastecimento: TipoAbastecimento;
+  nomeAbastecimento: string;
   date: Date;
-  "Procedência da Coleta": string;
-  Zona: string;
-  "Categoria Área": string;
-  Área: string;
+  procedenciaColeta: string;
+  zona: string;
+  categoriaArea: string;
+  nomeArea: string;
 }
 
 export interface DataFilters {

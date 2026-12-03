@@ -24,7 +24,7 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
   // Seleção de uma categoria de crime por vez
   const tipoAbastecimentoFilter = vl
     .selectPoint("tipoAbastecimentoSelection")
-    .fields("Tipo da Forma de Abastecimento")
+    .fields("tipoAbastecimento")
     .toggle(false)
     .clear("dblclick")
     .views(["bars"]);
@@ -39,16 +39,13 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
     .encode(
       vl
         .y()
-        .fieldN("Tipo da Forma de Abastecimento")
+        .fieldN("tipoAbastecimento")
         .title("Forma de Abastecimento")
         .sort("-x"),
 
       vl.x().aggregate("count").title("Número de amostras"),
 
-      vl
-        .color()
-        .fieldN("Tipo da Forma de Abastecimento")
-        .title("Tipo de abastecimento"),
+      vl.color().fieldN("tipoAbastecimento").title("Tipo de abastecimento"),
 
       vl.tooltip({
         aggregate: "count",
@@ -75,10 +72,7 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
 
       vl.y().aggregate("count").title("Número de amostras"),
 
-      vl
-        .color()
-        .fieldN("Tipo da Forma de Abastecimento")
-        .title("Tipo de abastecimento"),
+      vl.color().fieldN("tipoAbastecimento").title("Tipo de abastecimento"),
     )
     .title("Número de amostras por Dia");
 

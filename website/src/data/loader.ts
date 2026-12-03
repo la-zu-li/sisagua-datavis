@@ -10,8 +10,7 @@ export function countFormaAbastecimento(samples: Sample[]): {
   const municipios = new Map();
 
   samples.forEach((d) => {
-    const geocodigo = d["Código IBGE"];
-    const tipo = d["Tipo da Forma de Abastecimento"];
+    const { geocodigo, tipoAbastecimento } = d;
 
     if (!municipios.has(geocodigo)) {
       municipios.set(geocodigo, {
@@ -22,16 +21,28 @@ export function countFormaAbastecimento(samples: Sample[]): {
       });
     }
 
-    municipios.get(geocodigo)[tipo]++;
+    municipios.get(geocodigo)[tipoAbastecimento]++;
   });
   return Array.from(municipios.values());
 }
 
 export function loadSamples() {
   return d3.csv("data/split_amostras.csv", (row) => ({
-    ...row,
+    idAmostra: row["ID da amostra"],
+    regiaoGeografica: row["Região Geográfica"],
+    uf: row["UF"],
+    regionalSaude: row["Regional de Saúde"],
+    nomeMunicipio: row["Município"],
+    geocodigo: row["Código IBGE"],
+    motivoColeta: row["Motivo da coleta"],
+    tipoAbastecimento: row["Tipo da Forma de Abastecimento"],
+    nomeAbastecimento: row["Nome da Forma de Abastecimento"],
     date: new Date(row["Data da Coleta"]),
-  })) as unknown as Promise<Sample[]>;
+    procedenciaColeta: row["Procedência da Coleta"],
+    zona: row["Zona"],
+    categoriaArea: row["Categoria Área"],
+    nomeArea: row["Área"],
+  })) as Promise<Sample[]>;
 }
 export function filterSamples(
   samples: Sample[],
