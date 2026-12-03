@@ -20,14 +20,14 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
     dateEnd,
   });
 
-  if (isGeoPending || isSamplesPending) return <p>Chart loading...</p>;
-  if (!samples) return <p>Unable to load data. Please reload the page.</p>;
-
   const aggregatedSamples = useMemo(() => {
     if (!samples) return undefined;
 
     return aggregate(samples);
   }, [samples]);
+
+  if (isGeoPending || isSamplesPending) return <p>Chart loading...</p>;
+  if (!samples) return <p>Unable to load data. Please reload the page.</p>;
 
   const tipoAbastecimentoFilter = vl
     .selectPoint("tipoAbastecimentoSelection")
