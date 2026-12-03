@@ -6,6 +6,7 @@ import type { Sample, DataFilters } from "../../data/data.types";
 import type { BrazillianState } from "../../constants";
 import { useGeoData } from "../../hooks/useGeoData";
 import { useFilterData } from "../../hooks/useFilterData";
+import { useTransformData } from "../../hooks/useTransformData";
 
 type Props = DataFilters & {
   uf: BrazillianState;
@@ -22,11 +23,7 @@ const ChartTipoAbastecimento: React.FC<Props> = ({
     dateEnd,
   });
 
-  const aggData = useMemo(() => {
-    if (!samples) return undefined;
-
-    return aggregate(samples);
-  }, [samples]);
+  const aggData = useTransformData(samples, aggregate);
 
   if (isGeoPending || isSamplesPending) return <p>Chart loading...</p>;
 

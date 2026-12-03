@@ -6,6 +6,7 @@ import { useFilterData } from "../../hooks/useFilterData";
 import type { Sample, DataFilters } from "../../data/data.types";
 import type { BrazillianState } from "../../constants";
 import { VegaEmbed } from "react-vega";
+import { useTransformData } from "../../hooks/useTransformData";
 
 type Props = DataFilters & { uf: BrazillianState };
 const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
@@ -20,14 +21,20 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
     dateEnd,
   });
 
-  const aggregatedSamples = useMemo(() => {
-    if (!samples) return undefined;
-
-    return aggregate(samples);
-  }, [samples]);
+  const aggregatedSamples = useTransformData(samples, aggregate);
+  const aggregatedBarSamples = useTransformData(aggregatedSamples, (samples) =>
+    samples.flatMap(({ geocodigo, counts }) =>
+      counts.map(({ tipoAbastecimento, count }) => ({
+        geocodigo,
+        tipoAbastecimento,
+        count,
+      })),
+    ),
+  );
 
   if (isGeoPending || isSamplesPending) return <p>Chart loading...</p>;
-  if (!samples) return <p>Unable to load data. Please reload the page.</p>;
+  if (!samples || !geoData || !aggregatedSamples || !aggregatedBarSamples)
+    return <p>Reading and processing data...</p>;
 
   const tipoAbastecimentoFilter = vl
     .selectPoint("tipoAbastecimentoSelection")
@@ -42,7 +49,7 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
 
   const barsView = vl
     .markBar()
-    .data(aggregatedSamples)
+    .data(aggregatedBarSamples)
     .encode(
       vl
         .y()
@@ -50,12 +57,12 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
         .title("Forma de Abastecimento")
         .sort("-x"),
 
-      vl.x().fieldQ("total").aggregate("sum").title("Número de amostras"),
+      vl.x().fieldQ("count").aggregate("sum").title("Número de amostras"),
 
       vl.color().fieldN("tipoAbastecimento").title("Tipo de abastecimento"),
 
       vl.tooltip({
-        field: "total",
+        field: "count",
         aggregate: "sum",
         type: "quantitative",
         title: "Número de amostras",
@@ -257,20 +264,26 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
 };
 
 function aggregate(samples: Sample[]) {
-  const records = d3.flatRollup(
+  const records = d3.rollups(
     samples,
     (D) => D.length,
     (d) => d.geocodigo,
     (d) => d.tipoAbastecimento,
   );
 
-  const aggregatedSamples = records.map(
-    ([geocodigo, tipoAbastecimento, total]) => ({
+  const aggregatedSamples = records.map(([geocodigo, counts]) => {
+    const total = d3.sum(counts, ([_, count]) => count);
+
+    return {
       geocodigo,
+      counts: counts.map(([tipoAbastecimento, count]) => ({
       tipoAbastecimento,
+        count,
+        percentage: count / total,
+      })),
       total,
-    }),
-  );
+    };
+  });
 
   console.log(aggregatedSamples);
 
