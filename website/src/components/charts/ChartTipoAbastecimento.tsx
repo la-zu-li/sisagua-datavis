@@ -48,7 +48,7 @@ const ChartTipoAbastecimento: React.FC<Props> = ({
 
     .transform(
       vl
-        .lookup("properties.GEOCODIGO_SHORT")
+        .lookup("properties.geocodigo")
         .from(vl.data(aggData).key("geocodigo").fields(["SAA", "SAI", "SAC"]))
         .as(["SAA", "SAI", "SAC"]),
 
@@ -68,7 +68,7 @@ const ChartTipoAbastecimento: React.FC<Props> = ({
         .legend({ title: "Número de amostras" }),
 
       vl.tooltip([
-        { field: "properties.NOME", title: "Município" },
+        { field: "properties.nomeMunicipio", title: "Município" },
         { field: "SAA", title: "Amostras SAA" },
         { field: "SAI", title: "Amostras SAI" },
         { field: "SAC", title: "Amostras SAC" },

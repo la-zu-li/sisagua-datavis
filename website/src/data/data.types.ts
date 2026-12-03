@@ -26,16 +26,22 @@ export interface DataFilters {
   dateEnd?: Date | string;
 }
 
-export type MunicipalityProperties = {
+interface MunicipalityPropertiesRaw {
   GEOCODIGO: string;
   GEOCODIGO_SHORT?: string;
   NOME: string;
-  UF: string;
-};
+  UF: BrazillianState;
+}
+
+interface MunicipalityProperties {
+  geocodigo: string;
+  nomeMunicipio: string;
+  uf: BrazillianState;
+}
 
 export type MunicipalityFeature = Feature<Geometry, MunicipalityProperties>;
 
 export type MunicipalitiesGeoJSON = FeatureCollection<
   Geometry,
-  MunicipalityProperties
+  MunicipalityPropertiesRaw
 >;
