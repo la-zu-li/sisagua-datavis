@@ -1,8 +1,9 @@
-import React from "react";
+import React, { useMemo } from "react";
+import * as d3 from "d3";
 import * as vl from "vega-lite-api";
 import { useGeoData } from "../../hooks/useGeoData";
 import { useFilterData } from "../../hooks/useFilterData";
-import type { DataFilters } from "../../data/data.types";
+import type { Sample, DataFilters } from "../../data/data.types";
 import type { BrazillianState } from "../../constants";
 import { VegaEmbed } from "react-vega";
 
@@ -19,9 +20,15 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
     dateEnd,
   });
 
-  const larguraMapa = 440;
+  if (isGeoPending || isSamplesPending) return <p>Chart loading...</p>;
+  if (!samples) return <p>Unable to load data. Please reload the page.</p>;
 
-  // Seleção de uma categoria de crime por vez
+  const aggregatedSamples = useMemo(() => {
+    if (!samples) return undefined;
+
+    return aggregate(samples);
+  }, [samples]);
+
   const tipoAbastecimentoFilter = vl
     .selectPoint("tipoAbastecimentoSelection")
     .fields("tipoAbastecimento")
@@ -30,12 +37,12 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
     .views(["bars"]);
 
   //
-  // barras
+  // Bars
   //
 
   const barsView = vl
     .markBar()
-    .data(samples)
+    .data(aggregatedSamples)
     .encode(
       vl
         .y()
@@ -43,12 +50,13 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
         .title("Forma de Abastecimento")
         .sort("-x"),
 
-      vl.x().aggregate("count").title("Número de amostras"),
+      vl.x().fieldQ("total").aggregate("sum").title("Número de amostras"),
 
       vl.color().fieldN("tipoAbastecimento").title("Tipo de abastecimento"),
 
       vl.tooltip({
-        aggregate: "count",
+        field: "total",
+        aggregate: "sum",
         type: "quantitative",
         title: "Número de amostras",
       }),
@@ -58,7 +66,7 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
     .name("bars");
 
   //
-  // linhas
+  // Lines
   //
   const linesView = vl
     .markLine()
@@ -245,9 +253,28 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
 
   // findDataReferences(spec);
 
-  if (isGeoPending || isSamplesPending) return <p>Chart loading...</p>;
-
   return <VegaEmbed spec={spec} />;
 };
+
+function aggregate(samples: Sample[]) {
+  const records = d3.flatRollup(
+    samples,
+    (D) => D.length,
+    (d) => d.geocodigo,
+    (d) => d.tipoAbastecimento,
+  );
+
+  const aggregatedSamples = records.map(
+    ([geocodigo, tipoAbastecimento, total]) => ({
+      geocodigo,
+      tipoAbastecimento,
+      total,
+    }),
+  );
+
+  console.log(aggregatedSamples);
+
+  return aggregatedSamples;
+}
 
 export default ChartTipoAbastecimentoMulti;

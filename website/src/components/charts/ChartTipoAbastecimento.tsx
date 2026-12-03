@@ -2,11 +2,10 @@ import React, { useMemo } from "react";
 import { VegaEmbed } from "react-vega";
 import { vegaOptions } from "../../vegaOptions";
 import * as vl from "vega-lite-api";
-import type { DataFilters } from "../../data/data.types";
+import type { Sample, DataFilters } from "../../data/data.types";
 import type { BrazillianState } from "../../constants";
 import { useGeoData } from "../../hooks/useGeoData";
 import { useFilterData } from "../../hooks/useFilterData";
-import { countFormaAbastecimento } from "../../data/loader";
 
 type Props = DataFilters & {
   uf: BrazillianState;
@@ -26,8 +25,10 @@ const ChartTipoAbastecimento: React.FC<Props> = ({
   const aggData = useMemo(() => {
     if (!samples) return undefined;
 
-    return countFormaAbastecimento(samples);
+    return aggregate(samples);
   }, [samples]);
+
+  if (isGeoPending || isSamplesPending) return <p>Chart loading...</p>;
 
   const tipoAbastecimento = vl
     .param("tipoAbastecimento")
@@ -81,9 +82,32 @@ const ChartTipoAbastecimento: React.FC<Props> = ({
 
   const spec = mapProjection.toSpec();
 
-  if (isGeoPending || isSamplesPending) return <p>Chart loading...</p>;
-
   return <VegaEmbed spec={spec} options={vegaOptions} />;
 };
+
+function aggregate(samples: Sample[]): {
+  geocodigo: string;
+  SAA: number;
+  SAI: number;
+  SAC: number;
+}[] {
+  const municipios = new Map();
+
+  samples.forEach((d) => {
+    const { geocodigo, tipoAbastecimento } = d;
+
+    if (!municipios.has(geocodigo)) {
+      municipios.set(geocodigo, {
+        geocodigo,
+        SAA: 0,
+        SAI: 0,
+        SAC: 0,
+      });
+    }
+
+    municipios.get(geocodigo)[tipoAbastecimento]++;
+  });
+  return Array.from(municipios.values());
+}
 
 export default ChartTipoAbastecimento;

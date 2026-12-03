@@ -13,7 +13,7 @@ function App() {
 
       <p>Análise de dados de vigilância da qualidade da água.</p>
 
-      <ChartTipoAbastecimento uf="SC" />
+      <ChartTipoAbastecimentoMulti uf="SC" dateStart="2022" dateEnd="2027" />
     </main>
   );
 }
