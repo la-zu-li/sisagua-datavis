@@ -23,27 +23,18 @@ export async function loadStateGeoData(
 */
 import * as d3 from "d3";
 
-import {
-  BRAZILLIAN_STATES_LIST,
-  type BrazillianState,
-  type GeoSelection,
-} from "../constants";
+import { type BrazillianState, type GeoSelection } from "./data.types";
+import { BRAZILLIAN_STATES_LIST } from "../constants";
 
-import type {
-  MunicipalitiesGeoJSON,
-  MunicipalityFeature,
-} from "./data.types";
+import type { MunicipalitiesGeoJSON, MunicipalityFeature } from "./data.types";
 
 export async function loadStateGeoData(
   uf: GeoSelection,
 ): Promise<MunicipalityFeature[]> {
-
   // Se Brasil, carrega todos os estados.
   // Caso contrário, carrega somente a UF selecionada.
   const states: BrazillianState[] =
-    uf === "BR"
-      ? [...BRAZILLIAN_STATES_LIST]
-      : [uf];
+    uf === "BR" ? [...BRAZILLIAN_STATES_LIST] : [uf];
 
   const featuresByState = await Promise.all(
     states.map(async (state) => {
@@ -53,12 +44,7 @@ export async function loadStateGeoData(
 
       return json.features.map(
         ({
-          properties: {
-            GEOCODIGO_SHORT,
-            GEOCODIGO,
-            NOME,
-            UF,
-          },
+          properties: { GEOCODIGO_SHORT, GEOCODIGO, NOME, UF },
           ...rest
         }) => ({
           ...rest,

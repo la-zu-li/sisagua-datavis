@@ -283,16 +283,13 @@ import type {
   ParameterGroupCount,
 } from "../../data/data.types";
 
-import { PARAMETER_GROUPS } from "../../data/data.types";
-import type { BrazillianState } from "../../constants";
+import { PARAMETER_GROUPS } from "../../constants";
+import type { GeoSelection } from "../../data/data.types";
 
 type Props = Omit<DataFilters, "uf"> & {
   uf?: GeoSelection;
 };
-import {
-  BRAZILLIAN_STATES_LIST,
-  type GeoSelection,
-} from "../../constants";
+import { BRAZILLIAN_STATES_LIST } from "../../constants";
 type MapMode = "abastecimento" | "parametros";
 
 type GroupFilter = "Todos os grupos" | ParameterGroup;
@@ -334,33 +331,27 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
   // Dropdown states
   //
 
-  const [mapMode, setMapMode] =
-    useState<MapMode>("abastecimento");
+  const [mapMode, setMapMode] = useState<MapMode>("abastecimento");
 
   const [selectedGroup, setSelectedGroup] =
     useState<GroupFilter>("Todos os grupos");
   // Estado selecionado no dropdown
-  const [selectedUf, setSelectedUf] =
-    useState<GeoSelection>(uf);
+  const [selectedUf, setSelectedUf] = useState<GeoSelection>(uf);
   //
   // Load data
   //
 
-  const { data: geoData, isPending: isGeoPending } =
-    useGeoData(selectedUf);
+  const { data: geoData, isPending: isGeoPending } = useGeoData(selectedUf);
 
-  const { data: samples, isPending: isSamplesPending } =
-    useFilterData({
+  const { data: samples, isPending: isSamplesPending } = useFilterData({
     // Brasil significa não filtrar pela UF
     uf: selectedUf === "BR" ? undefined : selectedUf,
     dateStart,
     dateEnd,
-    });
+  });
 
-  const {
-    data: parameterGroups,
-    isPending: isGroupsPending,
-  } = useParameterGroups();
+  const { data: parameterGroups, isPending: isGroupsPending } =
+    useParameterGroups();
 
   //
   // Filter samples by parameter group
@@ -373,9 +364,7 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
       return parameterGroups;
     }
 
-    return parameterGroups.filter(
-      (d) => d.grupoParametros === selectedGroup,
-    );
+    return parameterGroups.filter((d) => d.grupoParametros === selectedGroup);
   }, [parameterGroups, selectedGroup]);
 
   const filteredSamples = useMemo(() => {
@@ -390,9 +379,7 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
 
     // IDs of samples containing the selected parameter group
     const selectedIds = new Set(
-      selectedParameterGroups.map(
-        (d) => String(d.idAmostra),
-      ),
+      selectedParameterGroups.map((d) => String(d.idAmostra)),
     );
 
     return samples.filter((sample) =>
@@ -408,26 +395,21 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
     filteredSamples,
     selectedParameterGroups,
     (samples, groups) => {
-      const samplesMap = new Map(
-        samples.map((d) => [
-          String(d.idAmostra),
-          d,
-        ]),
-      );
+      const samplesMap = new Map(samples.map((d) => [String(d.idAmostra), d]));
 
       return groups.flatMap((group) => {
-        const sample = samplesMap.get(
-          String(group.idAmostra),
-        );
+        const sample = samplesMap.get(String(group.idAmostra));
 
         if (!sample) return [];
 
-        return [{
-          geocodigo: sample.geocodigo,
-          idAmostra: sample.idAmostra,
-          grupoParametros: group.grupoParametros,
-          quantidadeLeituras: group.quantidadeLeituras,
-        }];
+        return [
+          {
+            geocodigo: sample.geocodigo,
+            idAmostra: sample.idAmostra,
+            grupoParametros: group.grupoParametros,
+            quantidadeLeituras: group.quantidadeLeituras,
+          },
+        ];
       });
     },
   );
@@ -436,21 +418,16 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
   // Aggregate samples by municipality and supply type
   //
 
-  const aggregatedSamples = useTransformData(
-    filteredSamples,
-    aggregateSupply,
-  );
+  const aggregatedSamples = useTransformData(filteredSamples, aggregateSupply);
 
-  const aggregatedBarSamples = useTransformData(
-    aggregatedSamples,
-    (samples) =>
-      samples.flatMap(({ geocodigo, counts }) =>
-        counts.map(({ tipoAbastecimento, count }) => ({
-          geocodigo,
-          tipoAbastecimento,
-          count,
-        })),
-      ),
+  const aggregatedBarSamples = useTransformData(aggregatedSamples, (samples) =>
+    samples.flatMap(({ geocodigo, counts }) =>
+      counts.map(({ tipoAbastecimento, count }) => ({
+        geocodigo,
+        tipoAbastecimento,
+        count,
+      })),
+    ),
   );
 
   //
@@ -467,26 +444,14 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
   //
 
   const mapData = useMemo(() => {
-    if (
-      !geoData ||
-      !aggregatedSamples ||
-      !aggregatedParameters
-    ) {
+    if (!geoData || !aggregatedSamples || !aggregatedParameters) {
       return undefined;
     }
 
-    const supplyMap = new Map(
-      aggregatedSamples.map((d) => [
-        d.geocodigo,
-        d,
-      ]),
-    );
+    const supplyMap = new Map(aggregatedSamples.map((d) => [d.geocodigo, d]));
 
     const parameterMap = new Map(
-      aggregatedParameters.map((d) => [
-        d.geocodigo,
-        d,
-      ]),
+      aggregatedParameters.map((d) => [d.geocodigo, d]),
     );
 
     return geoData.map(
@@ -505,18 +470,14 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
           SAC: supply?.SAC ?? 0,
           totalAmostras: supply?.total ?? 0,
 
-          tipoPredominante:
-            supply?.tipoPredominante ?? "Sem dados",
+          tipoPredominante: supply?.tipoPredominante ?? "Sem dados",
 
           // Used to coordinate the bar selection with the map
-          tipoAbastecimento:
-            supply?.tipoPredominante ?? "Sem dados",
+          tipoAbastecimento: supply?.tipoPredominante ?? "Sem dados",
 
-          quantidadeLeituras:
-            parameters?.quantidadeLeituras ?? 0,
+          quantidadeLeituras: parameters?.quantidadeLeituras ?? 0,
 
-          quantidadeAmostrasParametro:
-            parameters?.quantidadeAmostras ?? 0,
+          quantidadeAmostrasParametro: parameters?.quantidadeAmostras ?? 0,
         };
       },
     );
@@ -526,11 +487,7 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
   // Loading states
   //
 
-  if (
-    isGeoPending ||
-    isSamplesPending ||
-    isGroupsPending
-  ) {
+  if (isGeoPending || isSamplesPending || isGroupsPending) {
     return <p>Chart loading...</p>;
   }
 
@@ -580,16 +537,9 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
         .title("Forma de abastecimento")
         .sort("-x"),
 
-      vl
-        .x()
-        .fieldQ("count")
-        .aggregate("sum")
-        .title("Número de amostras"),
+      vl.x().fieldQ("count").aggregate("sum").title("Número de amostras"),
 
-      vl
-        .color()
-        .fieldN("tipoAbastecimento")
-        .title("Tipo de abastecimento"),
+      vl.color().fieldN("tipoAbastecimento").title("Tipo de abastecimento"),
 
       vl.tooltip({
         field: "count",
@@ -613,26 +563,13 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
   const linesView = vl
     .markLine()
     .data(filteredSamples)
-    .transform(
-      vl.filter(tipoAbastecimentoFilter),
-      vl.filter(geocodigoFilter),
-    )
+    .transform(vl.filter(tipoAbastecimentoFilter), vl.filter(geocodigoFilter))
     .encode(
-      vl
-        .x()
-        .timeUnit("yearmonthdate")
-        .fieldT("date")
-        .title("Data da coleta"),
+      vl.x().timeUnit("yearmonthdate").fieldT("date").title("Data da coleta"),
 
-      vl
-        .y()
-        .aggregate("count")
-        .title("Número de amostras"),
+      vl.y().aggregate("count").title("Número de amostras"),
 
-      vl
-        .color()
-        .fieldN("tipoAbastecimento")
-        .title("Tipo de abastecimento"),
+      vl.color().fieldN("tipoAbastecimento").title("Tipo de abastecimento"),
     )
     .title("Evolução das amostras por abastecimento");
 
@@ -647,20 +584,8 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
           .fieldN("tipoPredominante")
           .title("Abastecimento predominante")
           .scale({
-            domain: [
-              "SAA",
-              "SAI",
-              "SAC",
-              "Empate",
-              "Sem dados",
-            ],
-            range: [
-              "#3478B9",
-              "#269B70",
-              "#E87532",
-              "#8B5CF6",
-              "#D1D5DB",
-            ],
+            domain: ["SAA", "SAI", "SAC", "Empate", "Sem dados"],
+            range: ["#3478B9", "#269B70", "#E87532", "#8B5CF6", "#D1D5DB"],
           })
       : vl
           .color()
@@ -738,14 +663,8 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
   //
 
   const panel = vl
-    .hconcat(
-      mapProjection,
-      vl.vconcat(barsView, linesView),
-    )
-    .params(
-      tipoAbastecimentoFilter,
-      geocodigoFilter,
-    );
+    .hconcat(mapProjection, vl.vconcat(barsView, linesView))
+    .params(tipoAbastecimentoFilter, geocodigoFilter);
 
   const spec = panel.toSpec();
 
@@ -761,64 +680,49 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
           flexWrap: "wrap",
           marginBottom: "16px",
         }}
-        
-      >{/* Dropdown de estado */}
-      <div>
-        <label htmlFor="state-select">
-          Estado:{" "}
-        </label>
-
-        <select
-          id="state-select"
-          value={selectedUf}
-          onChange={(event) =>
-            setSelectedUf(event.target.value as GeoSelection)
-          }
-        >
-          <option value="BR">Brasil</option>
-
-          {BRAZILLIAN_STATES_LIST.map((state) => (
-            <option key={state} value={state}>
-              {state}
-            </option>
-          ))}
-        </select>
-      </div>
+      >
+        {/* Dropdown de estado */}
         <div>
-          <label htmlFor="map-mode">
-            Visualização do mapa:{" "}
-          </label>
+          <label htmlFor="state-select">Estado: </label>
+
+          <select
+            id="state-select"
+            value={selectedUf}
+            onChange={(event) =>
+              setSelectedUf(event.target.value as GeoSelection)
+            }
+          >
+            <option value="BR">Brasil</option>
+
+            {BRAZILLIAN_STATES_LIST.map((state) => (
+              <option key={state} value={state}>
+                {state}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="map-mode">Visualização do mapa: </label>
 
           <select
             id="map-mode"
             value={mapMode}
-            onChange={(event) =>
-              setMapMode(event.target.value as MapMode)
-            }
+            onChange={(event) => setMapMode(event.target.value as MapMode)}
           >
-            <option value="abastecimento">
-              SAA / SAI / SAC predominante
-            </option>
+            <option value="abastecimento">SAA / SAI / SAC predominante</option>
 
-            <option value="parametros">
-              Grupos de parâmetros
-            </option>   
-            
+            <option value="parametros">Grupos de parâmetros</option>
           </select>
         </div>
 
         <div>
-          <label htmlFor="parameter-group">
-            Filtrar por grupo:{" "}
-          </label>
+          <label htmlFor="parameter-group">Filtrar por grupo: </label>
 
           <select
             id="parameter-group"
             value={selectedGroup}
             onChange={(event) =>
-              setSelectedGroup(
-                event.target.value as GroupFilter,
-              )
+              setSelectedGroup(event.target.value as GroupFilter)
             }
           >
             <option value="Todos os grupos">
@@ -834,11 +738,7 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
         </div>
       </div>
 
-      <VegaEmbed
-        key = {selectedUf}
-        spec={spec}
-        options={vegaOptions}
-      />
+      <VegaEmbed key={selectedUf} spec={spec} options={vegaOptions} />
     </section>
   );
 };
@@ -873,11 +773,7 @@ function aggregateSupply(samples: Sample[]): AggregatedSupply[] {
     ].filter((d) => d.count === max);
 
     const tipoPredominante =
-      max === 0
-        ? "Sem dados"
-        : winners.length > 1
-          ? "Empate"
-          : winners[0].tipo;
+      max === 0 ? "Sem dados" : winners.length > 1 ? "Empate" : winners[0].tipo;
 
     return {
       geocodigo,
@@ -904,22 +800,14 @@ function aggregateSupply(samples: Sample[]): AggregatedSupply[] {
 function aggregateParameters(
   data: JoinedParameterGroup[],
 ): AggregatedParameters[] {
-  const records = d3.group(
-    data,
-    (d) => d.geocodigo,
-  );
+  const records = d3.group(data, (d) => d.geocodigo);
 
   return Array.from(records, ([geocodigo, values]) => ({
     geocodigo,
 
-    quantidadeLeituras: d3.sum(
-      values,
-      (d) => d.quantidadeLeituras,
-    ),
+    quantidadeLeituras: d3.sum(values, (d) => d.quantidadeLeituras),
 
-    quantidadeAmostras: new Set(
-      values.map((d) => String(d.idAmostra)),
-    ).size,
+    quantidadeAmostras: new Set(values.map((d) => String(d.idAmostra))).size,
   }));
 }
 

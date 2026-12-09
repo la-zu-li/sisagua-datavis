@@ -28,6 +28,20 @@ export const BRAZILLIAN_STATES_LIST = [
   "TO",
 ] as const;
 
-export type BrazillianState = (typeof BRAZILLIAN_STATES_LIST)[number];
-// Permite selecionar um estado ou o Brasil inteiro
-export type GeoSelection = BrazillianState | "BR";
+export const TIPO_ABASTECIMENTO_GROUPS = ["SAI", "SAC", "SAA"] as const;
+
+export const MOTIVO_COLETA_GROUPS = [
+  "Rotina",
+  "Denúncia",
+  "Surto",
+  "Desastre",
+] as const;
+
+export const PARAMETER_GROUPS = [
+  "Substâncias Inorgânicas",
+  "Produtos secundários de desinfecção",
+  "Radioatividade",
+  "Parâmetros Organolépticos",
+  "Outros",
+  "Agrotóxicos",
+] as const;

@@ -3,7 +3,7 @@ import { VegaEmbed } from "react-vega";
 import { vegaOptions } from "../../vegaOptions";
 import * as vl from "vega-lite-api";
 import { useGeoData } from "../../hooks/useGeoData";
-import type { BrazillianState } from "../../constants";
+import type { BrazillianState } from "../../data/data.types";
 
 type Props = {
   uf: BrazillianState;

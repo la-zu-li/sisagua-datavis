@@ -1,10 +1,6 @@
-import ChartTipoAbastecimento from "./components/charts/ChartTipoAbastecimento";
-import ChartSimpleMap from "./components/charts/ChartSimpleMap";
 import ChartTipoAbastecimentoMulti from "./components/charts/ChartTipoAbastecimentoMulti";
 import { useState } from "react";
-import type { BrazillianState } from "./constants";
-import {BRAZILLIAN_STATES_LIST,type GeoSelection, } from "./constants";
-import ChartMapaGrupoParametros from "./components/charts/ChartMapaGrupoParametros";
+import type { BrazillianState } from "./data/data.types";
 function App() {
   const [uf, setUf] = useState<BrazillianState>("AP");
 

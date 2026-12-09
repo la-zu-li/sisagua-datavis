@@ -1,17 +1,13 @@
-
 import React, { useMemo, useState } from "react";
 import { VegaEmbed } from "react-vega";
 import * as vl from "vega-lite-api";
 
 import { vegaOptions } from "../../vegaOptions";
 
-import type {
-  DataFilters,
-  ParameterGroup,
-} from "../../data/data.types";
+import type { DataFilters, ParameterGroup } from "../../data/data.types";
 
-import { PARAMETER_GROUPS } from "../../data/data.types";
-import type { BrazillianState } from "../../constants";
+import { PARAMETER_GROUPS } from "../../constants";
+import type { BrazillianState } from "../../data/data.types";
 
 import { useGeoData } from "../../hooks/useGeoData";
 import { useFilterData } from "../../hooks/useFilterData";
@@ -31,26 +27,18 @@ const ChartMapaGrupoParametros: React.FC<Props> = ({
     useState<ParameterGroup>("Agrotóxicos");
 
   // Carrega a geometria dos municípios
-  const {
-    data: geoData,
-    isPending: isGeoPending,
-  } = useGeoData(uf);
+  const { data: geoData, isPending: isGeoPending } = useGeoData(uf);
 
   // Carrega as amostras filtradas
-  const {
-    data: samples,
-    isPending: isSamplesPending,
-  } = useFilterData({
+  const { data: samples, isPending: isSamplesPending } = useFilterData({
     uf,
     dateStart,
     dateEnd,
   });
 
   // Carrega as leituras agrupadas por amostra e grupo
-  const {
-    data: parameterGroups,
-    isPending: isGroupsPending,
-  } = useParameterGroups();
+  const { data: parameterGroups, isPending: isGroupsPending } =
+    useParameterGroups();
 
   // Relaciona as leituras às amostras e aos municípios
   const mapData = useMemo(() => {
@@ -60,10 +48,7 @@ const ChartMapaGrupoParametros: React.FC<Props> = ({
 
     // Indexa as amostras pelo ID
     const samplesById = new Map(
-      samples.map((sample) => [
-        String(sample.idAmostra),
-        sample,
-      ]),
+      samples.map((sample) => [String(sample.idAmostra), sample]),
     );
 
     // Agrupa os resultados por município
@@ -82,9 +67,7 @@ const ChartMapaGrupoParametros: React.FC<Props> = ({
       }
 
       // Localiza a amostra correspondente
-      const sample = samplesById.get(
-        String(reading.idAmostra),
-      );
+      const sample = samplesById.get(String(reading.idAmostra));
 
       if (!sample) return;
 
@@ -97,50 +80,32 @@ const ChartMapaGrupoParametros: React.FC<Props> = ({
         });
       }
 
-      const municipality =
-        municipalityCounts.get(geocodigo)!;
+      const municipality = municipalityCounts.get(geocodigo)!;
 
-      municipality.quantidadeLeituras +=
-        reading.quantidadeLeituras;
+      municipality.quantidadeLeituras += reading.quantidadeLeituras;
 
-      municipality.amostras.add(
-        String(sample.idAmostra),
-      );
+      municipality.amostras.add(String(sample.idAmostra));
     });
 
     // Adiciona as contagens às geometrias
     return geoData.map((feature) => {
-      const geocodigo = String(
-        feature.properties.geocodigo,
-      );
+      const geocodigo = String(feature.properties.geocodigo);
 
-      const municipality =
-        municipalityCounts.get(geocodigo);
+      const municipality = municipalityCounts.get(geocodigo);
 
       return {
         geometry: feature.geometry,
         geocodigo,
         nomeMunicipio: feature.properties.nomeMunicipio,
 
-        quantidadeLeituras:
-          municipality?.quantidadeLeituras ?? 0,
+        quantidadeLeituras: municipality?.quantidadeLeituras ?? 0,
 
-        quantidadeAmostras:
-          municipality?.amostras.size ?? 0,
+        quantidadeAmostras: municipality?.amostras.size ?? 0,
       };
     });
-  }, [
-    geoData,
-    samples,
-    parameterGroups,
-    selectedGroup,
-  ]);
+  }, [geoData, samples, parameterGroups, selectedGroup]);
 
-  if (
-    isGeoPending ||
-    isSamplesPending ||
-    isGroupsPending
-  ) {
+  if (isGeoPending || isSamplesPending || isGroupsPending) {
     return <p>Carregando mapa...</p>;
   }
 
@@ -183,9 +148,7 @@ const ChartMapaGrupoParametros: React.FC<Props> = ({
     );
 
   const spec = map
-    .project(
-      vl.projection("mercator").fit(geoData),
-    )
+    .project(vl.projection("mercator").fit(geoData))
     .width(600)
     .height(600)
     .toSpec();
@@ -195,17 +158,13 @@ const ChartMapaGrupoParametros: React.FC<Props> = ({
       <h2>Distribuição dos grupos de parâmetros</h2>
 
       <div>
-        <label htmlFor="grupo-parametros">
-          Grupo de parâmetros:{" "}
-        </label>
+        <label htmlFor="grupo-parametros">Grupo de parâmetros: </label>
 
         <select
           id="grupo-parametros"
           value={selectedGroup}
           onChange={(event) =>
-            setSelectedGroup(
-              event.target.value as ParameterGroup,
-            )
+            setSelectedGroup(event.target.value as ParameterGroup)
           }
         >
           {PARAMETER_GROUPS.map((group) => (
@@ -216,10 +175,7 @@ const ChartMapaGrupoParametros: React.FC<Props> = ({
         </select>
       </div>
 
-      <VegaEmbed
-        spec={spec}
-        options={vegaOptions}
-      />
+      <VegaEmbed spec={spec} options={vegaOptions} />
     </section>
   );
 };

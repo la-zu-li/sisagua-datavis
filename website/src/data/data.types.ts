@@ -1,14 +1,14 @@
 import type { Feature, FeatureCollection, Geometry } from "geojson";
-import type { BrazillianState } from "../constants";
+import {
+  BRAZILLIAN_STATES_LIST,
+  MOTIVO_COLETA_GROUPS,
+  TIPO_ABASTECIMENTO_GROUPS,
+} from "../constants";
 
-export type MotivoColeta = "Rotina" | "Denúncia" | "Surto" | "Desastre";
-export const MotivoColeta_GROUPS: MotivoColeta[] = [
- "Rotina" , "Denúncia" , "Surto" , "Desastre"
-];//pro dropdown
-export type TipoAbastecimento = "SAI" | "SAC" | "SAA";
-export const TipoAbastecimento_GROUPS: TipoAbastecimento[] = [
- "SAI" , "SAC" , "SAA"
-];//pro dropdown
+export type MotivoColeta = (typeof MOTIVO_COLETA_GROUPS)[number];
+
+export type TipoAbastecimento = (typeof TIPO_ABASTECIMENTO_GROUPS)[number];
+
 export type ParameterGroup =
   | "Substâncias Inorgânicas"
   | "Produtos secundários de desinfecção"
@@ -17,19 +17,14 @@ export type ParameterGroup =
   | "Outros"
   | "Agrotóxicos";
 
-export const PARAMETER_GROUPS: ParameterGroup[] = [
-  "Substâncias Inorgânicas",
-  "Produtos secundários de desinfecção",
-  "Radioatividade",
-  "Parâmetros Organolépticos",
-  "Outros",
-  "Agrotóxicos",
-];
 export interface ParameterGroupCount {
   idAmostra: string;
   grupoParametros: ParameterGroup;
   quantidadeLeituras: number;
 }
+
+export type BrazillianState = (typeof BRAZILLIAN_STATES_LIST)[number];
+
 export interface Sample {
   idAmostra: string | number;
   regiaoGeografica: string;
@@ -72,3 +67,6 @@ export type MunicipalitiesGeoJSON = FeatureCollection<
   Geometry,
   MunicipalityPropertiesRaw
 >;
+
+// Permite selecionar um estado ou o Brasil inteiro
+export type GeoSelection = BrazillianState | "BR";

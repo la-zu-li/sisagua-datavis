@@ -2,8 +2,11 @@ import React, { useMemo } from "react";
 import { VegaEmbed } from "react-vega";
 import { vegaOptions } from "../../vegaOptions";
 import * as vl from "vega-lite-api";
-import type { Sample, DataFilters } from "../../data/data.types";
-import type { BrazillianState } from "../../constants";
+import type {
+  Sample,
+  DataFilters,
+  BrazillianState,
+} from "../../data/data.types";
 import { useGeoData } from "../../hooks/useGeoData";
 import { useFilterData } from "../../hooks/useFilterData";
 import { useTransformData } from "../../hooks/useTransformData";
