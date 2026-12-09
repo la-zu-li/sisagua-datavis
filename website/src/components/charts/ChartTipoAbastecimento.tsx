@@ -7,7 +7,7 @@ import type {
   DataFilters,
   BrazillianState,
 } from "../../data/data.types";
-import { useGeoData } from "../../hooks/useGeoData";
+import { useStateGeoData } from "../../hooks/useGeoData";
 import { useFilterData } from "../../hooks/useFilterData";
 import { useTransformData } from "../../hooks/useTransformData";
 
@@ -19,7 +19,7 @@ const ChartTipoAbastecimento: React.FC<Props> = ({
   dateStart,
   dateEnd,
 }) => {
-  const { data: geoData, isPending: isGeoPending } = useGeoData(uf);
+  const { data: geoData, isPending: isGeoPending } = useStateGeoData(uf);
   const { data: samples, isPending: isSamplesPending } = useFilterData({
     uf,
     dateStart,

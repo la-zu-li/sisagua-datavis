@@ -5,7 +5,7 @@ import { VegaEmbed } from "react-vega";
 
 import { vegaOptions } from "../../vegaOptions";
 
-import { useGeoData } from "../../hooks/useGeoData";
+import { useBrazilGeoData, useStateGeoData } from "../../hooks/useGeoData";
 import { useFilterData } from "../../hooks/useFilterData";
 import { useParameterGroups } from "../../hooks/useParameterGroups";
 import { useTransformData } from "../../hooks/useTransformData";
@@ -77,7 +77,8 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
   // Load data
   //
 
-  const { data: geoData, isPending: isGeoPending } = useGeoData(selectedUf);
+  const { data: geoData, isPending: isGeoPending } =
+    selectedUf == "BR" ? useBrazilGeoData() : useStateGeoData(selectedUf);
 
   const { data: samples, isPending: isSamplesPending } = useFilterData({
     // Brasil significa não filtrar pela UF

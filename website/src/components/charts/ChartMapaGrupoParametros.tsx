@@ -9,7 +9,7 @@ import type { DataFilters, ParameterGroup } from "../../data/data.types";
 import { PARAMETER_GROUPS } from "../../constants";
 import type { BrazillianState } from "../../data/data.types";
 
-import { useGeoData } from "../../hooks/useGeoData";
+import { useStateGeoData } from "../../hooks/useGeoData";
 import { useFilterData } from "../../hooks/useFilterData";
 import { useParameterGroups } from "../../hooks/useParameterGroups";
 
@@ -27,7 +27,7 @@ const ChartMapaGrupoParametros: React.FC<Props> = ({
     useState<ParameterGroup>("Agrotóxicos");
 
   // Carrega a geometria dos municípios
-  const { data: geoData, isPending: isGeoPending } = useGeoData(uf);
+  const { data: geoData, isPending: isGeoPending } = useStateGeoData(uf);
 
   // Carrega as amostras filtradas
   const { data: samples, isPending: isSamplesPending } = useFilterData({

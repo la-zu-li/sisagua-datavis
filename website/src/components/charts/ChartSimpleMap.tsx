@@ -2,14 +2,14 @@ import React from "react";
 import { VegaEmbed } from "react-vega";
 import { vegaOptions } from "../../vegaOptions";
 import * as vl from "vega-lite-api";
-import { useGeoData } from "../../hooks/useGeoData";
+import { useStateGeoData } from "../../hooks/useGeoData";
 import type { BrazillianState } from "../../data/data.types";
 
 type Props = {
   uf: BrazillianState;
 };
 const ChartSimpleMap: React.FC<Props> = ({ uf }) => {
-  const { data: features, isPending } = useGeoData(uf);
+  const { data: features, isPending } = useStateGeoData(uf);
 
   const map = vl
     .markGeoshape({
