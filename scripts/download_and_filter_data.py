@@ -142,14 +142,7 @@ parameters.to_csv(
     index=False,
     encoding="utf-8",
 )
-"""
-samples, analyses = separate_samples_and_analyses(data)
 
-samples_csv_path = SPLIT_AMOSTRAS_PATH.with_name("split_amostras.csv")
-analyses_csv_path = CSV_PATH.with_name("split_leituras.csv")
-samples.to_csv(samples_csv_path, index=False, encoding="utf-8")
-analyses.to_csv(analyses_csv_path, index=False, encoding="utf-8")
-"""
 samples, analyses = separate_samples_and_analyses(data)
 
 # Cria a pasta website/data caso ainda não exista
@@ -203,19 +196,14 @@ analyses["Grupo de parâmetros"] = (
 
 # Agrupa as leituras por amostra e grupo de parâmetros
 grouped_parameters = (
-    analyses
-    .dropna(subset=["Grupo de parâmetros"])
-    .groupby(
-        ["ID da amostra", "Grupo de parâmetros"]
-    )
+    analyses.dropna(subset=["Grupo de parâmetros"])
+    .groupby(["ID da amostra", "Grupo de parâmetros"])
     .size()
     .reset_index(name="Quantidade de leituras")
 )
 
 # Salva o resumo em website/data
-SPLIT_GRUPOS_PATH = (
-    PROJECT_ROOT / "website" / "data" / "split_grupos_parametros.csv"
-)
+SPLIT_GRUPOS_PATH = PROJECT_ROOT / "website" / "data" / "split_grupos_parametros.csv"
 
 grouped_parameters.to_csv(
     SPLIT_GRUPOS_PATH,
