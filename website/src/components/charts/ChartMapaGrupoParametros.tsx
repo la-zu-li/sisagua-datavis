@@ -11,7 +11,7 @@ import type { BrazillianState } from "../../data/data.types";
 
 import { useStateGeoData } from "../../hooks/useGeoData";
 import { useFilterData } from "../../hooks/useFilterData";
-import { useParameterGroups } from "../../hooks/useParameterGroups";
+import { useParameterGroupsData } from "../../hooks/useParameterGroups";
 
 type Props = DataFilters & {
   uf: BrazillianState;
@@ -38,7 +38,7 @@ const ChartMapaGrupoParametros: React.FC<Props> = ({
 
   // Carrega as leituras agrupadas por amostra e grupo
   const { data: parameterGroups, isPending: isGroupsPending } =
-    useParameterGroups();
+    useParameterGroupsData();
 
   // Relaciona as leituras às amostras e aos municípios
   const mapData = useMemo(() => {

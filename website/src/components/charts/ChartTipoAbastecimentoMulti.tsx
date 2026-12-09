@@ -7,7 +7,7 @@ import { vegaOptions } from "../../vegaOptions";
 
 import { useBrazilGeoData, useStateGeoData } from "../../hooks/useGeoData";
 import { useFilterData } from "../../hooks/useFilterData";
-import { useParameterGroups } from "../../hooks/useParameterGroups";
+import { useParameterGroupsData } from "../../hooks/useParameterGroups";
 import { useTransformData } from "../../hooks/useTransformData";
 import { useJoinData } from "../../hooks/useJoinData";
 
@@ -22,9 +22,6 @@ import type {
 import { PARAMETER_GROUPS } from "../../constants";
 import type { GeoSelection } from "../../data/data.types";
 
-type Props = Omit<DataFilters, "uf"> & {
-  uf?: GeoSelection;
-};
 import { BRAZILLIAN_STATES_LIST } from "../../constants";
 type MapMode = "abastecimento" | "parametros";
 
@@ -58,6 +55,10 @@ type AggregatedParameters = {
   quantidadeAmostras: number;
 };
 
+type Props = Omit<DataFilters, "uf"> & {
+  uf?: GeoSelection;
+};
+
 const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
   uf = "CE",
   dateStart,
@@ -88,7 +89,7 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
   });
 
   const { data: parameterGroups, isPending: isGroupsPending } =
-    useParameterGroups();
+    useParameterGroupsData();
 
   //
   // Filter samples by parameter group

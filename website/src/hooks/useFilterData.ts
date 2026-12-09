@@ -1,10 +1,10 @@
 import type { DataFilters } from "../data/data.types";
 import { filterSamples } from "../data/loader";
-import { useData } from "./useData";
+import { useSamplesData } from "./useData";
 import { useMemo } from "react";
 
 export function useFilterData(filters: DataFilters) {
-  const { data, ...rest } = useData();
+  const { data, ...rest } = useSamplesData();
 
   const filteredData = useMemo(() => {
     if (!data) return undefined;
