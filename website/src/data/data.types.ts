@@ -2,7 +2,34 @@ import type { Feature, FeatureCollection, Geometry } from "geojson";
 import type { BrazillianState } from "../constants";
 
 export type MotivoColeta = "Rotina" | "Denúncia" | "Surto" | "Desastre";
+export const MotivoColeta_GROUPS: MotivoColeta[] = [
+ "Rotina" , "Denúncia" , "Surto" , "Desastre"
+];//pro dropdown
 export type TipoAbastecimento = "SAI" | "SAC" | "SAA";
+export const TipoAbastecimento_GROUPS: TipoAbastecimento[] = [
+ "SAI" , "SAC" , "SAA"
+];//pro dropdown
+export type ParameterGroup =
+  | "Substâncias Inorgânicas"
+  | "Produtos secundários de desinfecção"
+  | "Radioatividade"
+  | "Parâmetros Organolépticos"
+  | "Outros"
+  | "Agrotóxicos";
+
+export const PARAMETER_GROUPS: ParameterGroup[] = [
+  "Substâncias Inorgânicas",
+  "Produtos secundários de desinfecção",
+  "Radioatividade",
+  "Parâmetros Organolépticos",
+  "Outros",
+  "Agrotóxicos",
+];
+export interface ParameterGroupCount {
+  idAmostra: string;
+  grupoParametros: ParameterGroup;
+  quantidadeLeituras: number;
+}
 export interface Sample {
   idAmostra: string | number;
   regiaoGeografica: string;

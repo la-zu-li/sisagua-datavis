@@ -29,3 +29,5 @@ export const BRAZILLIAN_STATES_LIST = [
 ] as const;
 
 export type BrazillianState = (typeof BRAZILLIAN_STATES_LIST)[number];
+// Permite selecionar um estado ou o Brasil inteiro
+export type GeoSelection = BrazillianState | "BR";

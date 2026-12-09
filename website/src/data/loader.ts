@@ -1,5 +1,6 @@
 import * as d3 from "d3";
-import type { Sample, DataFilters } from "./data.types";
+import type { Sample, DataFilters, ParameterGroupCount,
+  ParameterGroup, } from "./data.types";
 
 export function loadSamples() {
   return d3.csv("data/split_amostras.csv", (row) => ({
@@ -44,4 +45,22 @@ export function filterSamples(
   // console.log(uf, dateStart, dateEnd);
 
   return filteredSamples;
+}
+export async function loadParameterGroups(): Promise<
+  ParameterGroupCount[]
+> {
+  return d3.csv(
+    "data/split_grupos_parametros.csv",
+    (row) => ({
+      idAmostra: row["ID da amostra"] ?? "",
+
+      grupoParametros: row[
+        "Grupo de parâmetros"
+      ] as ParameterGroup,
+
+      quantidadeLeituras: Number(
+        row["Quantidade de leituras"] ?? 0
+      ),
+    }),
+  ) as Promise<ParameterGroupCount[]>;
 }
