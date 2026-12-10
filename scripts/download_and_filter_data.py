@@ -177,6 +177,11 @@ def use_vmps_from_reference(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def slugify_column(series: pd.Series) -> pd.Series:
+    """Creates a new column with slugified parameter names for easier handling."""
+    return series.apply(lambda x: slugify(x, separator="_"))
+
+
 def build_parameter_summary(csv_path: str | Path) -> pd.DataFrame:
     """
     Builds a summary DataFrame with unique parameters, their groups, and VMPs.
@@ -185,6 +190,10 @@ def build_parameter_summary(csv_path: str | Path) -> pd.DataFrame:
     parameters_count = get_parameters(csv_path)
     parameters_info = extract_vmp_from_parameter_dict(parameters_count)
     parameters_info = use_vmps_from_reference(parameters_info)
+
+    parameters_info["Slug"] = slugify_column(
+        parameters_info["Parâmetro (demais parâmetros)"]
+    )
 
     return parameters_info
 
