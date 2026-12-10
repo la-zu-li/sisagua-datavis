@@ -4,6 +4,7 @@ from urllib.request import urlretrieve
 
 import duckdb
 import pandas as pd
+from slugify import slugify
 
 DATASET_URL = (
     "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/"
@@ -19,6 +20,8 @@ DATA_FOLDER = PROJECT_ROOT / "website" / "data"
 
 TMP_FOLDER.mkdir(parents=True, exist_ok=True)
 DATA_FOLDER.mkdir(parents=True, exist_ok=True)
+
+VMP_REFERENCE = PROJECT_ROOT / "docs" / "referencia_vmp_atual.csv"
 
 print("Downloading file...")
 urlretrieve(DATASET_URL, ZIP_PATH)
@@ -146,7 +149,44 @@ def extract_vmp_from_parameter_dict(df: pd.DataFrame) -> pd.DataFrame:
         .astype(float)
     )
 
+    df["UnidadeVMP"] = (
+        df["Parâmetro (demais parâmetros)"]
+        .str.extract(r"VMP:\s*[\d.,]+\s*(.*)$", expand=False)
+        .str.strip()
+    )
+
     return rename_parameters(df)
+
+
+def use_vmps_from_reference(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Updates the VMP values in the DataFrame using a reference CSV file.
+    """
+    vmp_reference = pd.read_csv(VMP_REFERENCE, encoding="utf-8")
+
+    for _, line in vmp_reference.iterrows():
+        param = line["Parametro"]
+        vmp = line["VMP_atual"]
+        unit = line["UnidadeVMP"]
+
+        df.loc[df["Parâmetro (demais parâmetros)"] == param, "VMP"] = vmp
+        df.loc[df["Parâmetro (demais parâmetros)"] == param, "UnidadeVMP"] = unit
+
+    df = df.drop_duplicates(subset=["Parâmetro (demais parâmetros)"])
+
+    return df
+
+
+def build_parameter_summary(csv_path: str | Path) -> pd.DataFrame:
+    """
+    Builds a summary DataFrame with unique parameters, their groups, and VMPs.
+    """
+
+    parameters_count = get_parameters(csv_path)
+    parameters_info = extract_vmp_from_parameter_dict(parameters_count)
+    parameters_info = use_vmps_from_reference(parameters_info)
+
+    return parameters_info
 
 
 data = filter_data(DB)
@@ -162,8 +202,7 @@ data.drop("Número da amostra", axis=1).to_csv(
     encoding="utf-8",
 )
 
-parameters_count = get_parameters(filtered_csv_path)
-parameters_info = extract_vmp_from_parameter_dict(parameters_count)
+parameters_info = build_parameter_summary(filtered_csv_path)
 
 print("Saving parameters summary...")
 parameters_csv_path = DATA_FOLDER / "parameters_info.csv"
