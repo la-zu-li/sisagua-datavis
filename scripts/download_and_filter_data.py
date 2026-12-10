@@ -123,7 +123,7 @@ def separate_samples_and_analyses(data: pd.DataFrame):
     )
     samples = samples.drop(columns=["Número da amostra"])
 
-    analyses = analyses[["ID da amostra", *ANALYSIS_COLUMNS]]
+    analyses = analyses[["ID da amostra", "UF", *ANALYSIS_COLUMNS]]
 
     return samples, analyses
 
@@ -217,6 +217,31 @@ def build_parameter_summary(csv_path: str | Path) -> pd.DataFrame:
     return parameters_info
 
 
+def save_data_in_parts_per_state(
+    data: pd.DataFrame,
+    base_name: str,
+    keep_uf_column: bool = False,
+) -> list[Path]:
+    """
+    Saves a DataFrame in a subfolder with separate CSV files for each state (UF).
+    """
+    saved_paths = []
+    output_folder = DATA_FOLDER / base_name
+    output_folder.mkdir(parents=True, exist_ok=True)
+
+    for uf_csv_path in output_folder.glob(f"{base_name}.*.csv"):
+        uf_csv_path.unlink(missing_ok=True)
+
+    for uf, group in data.groupby("UF", sort=True):
+        uf_csv_path = output_folder / f"{base_name}.{uf}.csv"
+        output = group if keep_uf_column else group.drop(columns=["UF"])
+        output.to_csv(uf_csv_path, index=False, encoding="utf-8")
+        saved_paths.append(uf_csv_path)
+        print(f"Filtered data for {uf} saved to: {uf_csv_path.absolute()}")
+
+    return saved_paths
+
+
 data = filter_data(DB)
 
 # Remove unwanted whitespace
@@ -242,39 +267,32 @@ parameters_info.to_csv(
     encoding="utf-8",
 )
 
+
 samples, analyses = separate_samples_and_analyses(data)
 
-split_amostras_path = DATA_FOLDER / "split_amostras.csv"
-
-samples.to_csv(
-    split_amostras_path,
-    index=False,
-    encoding="utf-8",
+split_amostras_paths = save_data_in_parts_per_state(
+    samples,
+    "split_amostras",
+    keep_uf_column=True,
 )
 
-
-analyses_csv_path = DATA_FOLDER / "split_leituras.csv"
-
-analyses.to_csv(
-    analyses_csv_path,
-    index=False,
-    encoding="utf-8",
+analyses_csv_paths = save_data_in_parts_per_state(
+    analyses,
+    "split_leituras",
 )
 
 
 # Agrupa as leituras por amostra e grupo de parâmetros
 grouped_parameters = (
     analyses.dropna(subset=["Grupo de parâmetros"])
-    .groupby(["ID da amostra", "Grupo de parâmetros"])
+    .groupby(["UF", "ID da amostra", "Grupo de parâmetros"])
     .size()
     .reset_index(name="Quantidade de leituras")
 )
 
-grouped_parameters_csv_path = DATA_FOLDER / "split_grupos_parametros.csv"
-grouped_parameters.to_csv(
-    grouped_parameters_csv_path,
-    index=False,
-    encoding="utf-8",
+grouped_parameters_paths = save_data_in_parts_per_state(
+    grouped_parameters,
+    "split_grupos_parametros",
 )
 
 # ------------------------------------------
@@ -284,7 +302,10 @@ ZIP_PATH.unlink(missing_ok=True)
 # Exibe os caminhos dos arquivos
 print("Filtered data saved to:", filtered_csv_path.absolute())
 print("Parameters summary saved to:", parameters_csv_path.absolute())
-print("Split water samples data was saved to:", split_amostras_path.absolute())
-print("Split individual analysis data was saved to:", analyses_csv_path.absolute())
-print("Split parameter groups saved to:", grouped_parameters_csv_path.absolute())
+print("Split water samples data was saved to:", len(split_amostras_paths), "UF files")
+print(
+    "Split individual analysis data was saved to:", len(analyses_csv_paths), "UF files"
+)
+print("Split parameter groups saved to:", len(grouped_parameters_paths), "UF files")
+# CSV_PATH.unlink(missing_ok=True)
 # CSV_PATH.unlink(missing_ok=True)

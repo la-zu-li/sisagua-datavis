@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { loadStateGeoData } from "../data/geodata";
-import type { BrazillianState, GeoSelection } from "../data/data.types";
+import type { BrazillianState } from "../data/data.types";
 import { BRAZILLIAN_STATES_UF_LIST } from "../constants";
 
 export function useStateGeoData(uf: BrazillianState) {
