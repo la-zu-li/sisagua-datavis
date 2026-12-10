@@ -11,21 +11,21 @@ DATASET_URL = (
 )
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-BASE_FOLDER = PROJECT_ROOT / "tmp"
-ZIP_PATH = BASE_FOLDER / "vigilancia_demais_parametros.zip"
+TMP_FOLDER = PROJECT_ROOT / "tmp"
+ZIP_PATH = TMP_FOLDER / "vigilancia_demais_parametros.zip"
 CSV_PATH = ZIP_PATH.with_suffix(".csv")
 
-SPLIT_AMOSTRAS_PATH = PROJECT_ROOT / "website" / "data" / "split_amostras.csv"
+DATA_FOLDER = PROJECT_ROOT / "website" / "data"
 
-BASE_FOLDER.mkdir(parents=True, exist_ok=True)
+TMP_FOLDER.mkdir(parents=True, exist_ok=True)
+DATA_FOLDER.mkdir(parents=True, exist_ok=True)
 
-BASE_FOLDER.mkdir(exist_ok=True)
 print("Downloading file...")
 urlretrieve(DATASET_URL, ZIP_PATH)
 
 print("Extracting...")
 with zipfile.ZipFile(ZIP_PATH, "r") as zip_ref:
-    zip_ref.extractall(BASE_FOLDER)
+    zip_ref.extractall(TMP_FOLDER)
 
 
 DB = f"""
@@ -98,6 +98,13 @@ def get_parameters(db):
     """)
 
 
+def remove_unwanted_whitespace(df: pd.DataFrame) -> pd.DataFrame:
+    for col in df.columns:
+        if df[col].dtype == "object":
+            df[col] = df[col].str.strip()
+    return df
+
+
 def separate_samples_and_analyses(data: pd.DataFrame):
     print("Separating samples and analyses...")
 
@@ -117,13 +124,35 @@ def separate_samples_and_analyses(data: pd.DataFrame):
     return samples, analyses
 
 
+def rename_parameters(df: pd.DataFrame) -> pd.DataFrame:
+    df["Parâmetro (demais parâmetros)"] = (
+        df["Parâmetro (demais parâmetros)"]
+        .str.replace(r"\s*-\s*VMP:.*$", "", regex=True)
+        .str.strip()
+    )
+
+    return df
+
+
+def extract_vmp_from_parameter_dict(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Extracts the VMP (Valor Máximo Permitido) from the parameter description
+    and adds it as a new column in the DataFrame.
+    """
+    df["VMP"] = (
+        df["Parâmetro (demais parâmetros)"]
+        .str.extract(r"VMP:\s*([\d.,]+)", expand=False)
+        .str.replace(",", ".", regex=False)
+        .astype(float)
+    )
+
+    return rename_parameters(df)
+
+
 data = filter_data(DB)
 
 # Remove unwanted whitespace
-data["Parâmetro (demais parâmetros)"] = data[
-    "Parâmetro (demais parâmetros)"
-].str.strip()
-
+data = remove_unwanted_whitespace(data)
 
 print("Saving filtered data...")
 filtered_csv_path = CSV_PATH.with_suffix(".filtered.csv")
@@ -133,11 +162,12 @@ data.drop("Número da amostra", axis=1).to_csv(
     encoding="utf-8",
 )
 
-parameters = get_parameters(filtered_csv_path)
+parameters_count = get_parameters(filtered_csv_path)
+parameters_info = extract_vmp_from_parameter_dict(parameters_count)
 
 print("Saving parameters summary...")
-parameters_csv_path = CSV_PATH.with_name("parameters.csv")
-parameters.to_csv(
+parameters_csv_path = DATA_FOLDER / "parameters_info.csv"
+parameters_info.to_csv(
     parameters_csv_path,
     index=False,
     encoding="utf-8",
@@ -145,39 +175,16 @@ parameters.to_csv(
 
 samples, analyses = separate_samples_and_analyses(data)
 
-# Cria a pasta website/data caso ainda não exista
-SPLIT_AMOSTRAS_PATH.parent.mkdir(parents=True, exist_ok=True)
+split_amostras_path = DATA_FOLDER / "split_amostras.csv"
 
-# Salva samples em website/data
 samples.to_csv(
-    SPLIT_AMOSTRAS_PATH,
+    split_amostras_path,
     index=False,
     encoding="utf-8",
 )
 
-# Salva analyses em tmp
-analyses_csv_path = BASE_FOLDER / "split_leituras.csv"
 
-analyses.to_csv(
-    analyses_csv_path,
-    index=False,
-    encoding="utf-8",
-)
-# Separa amostras e leituras
-samples, analyses = separate_samples_and_analyses(data)
-
-# Cria a pasta website/data caso ainda não exista
-SPLIT_AMOSTRAS_PATH.parent.mkdir(parents=True, exist_ok=True)
-
-# Salva samples em website/data
-samples.to_csv(
-    SPLIT_AMOSTRAS_PATH,
-    index=False,
-    encoding="utf-8",
-)
-
-# Salva analyses em tmp
-analyses_csv_path = BASE_FOLDER / "split_leituras.csv"
+analyses_csv_path = DATA_FOLDER / "split_leituras.csv"
 
 analyses.to_csv(
     analyses_csv_path,
@@ -185,14 +192,6 @@ analyses.to_csv(
     encoding="utf-8",
 )
 
-
-# Agrupamento das leituras por grupo e amostra
-
-
-# Remove espaços indesejados dos grupos
-analyses["Grupo de parâmetros"] = (
-    analyses["Grupo de parâmetros"].astype("string").str.strip()
-)
 
 # Agrupa as leituras por amostra e grupo de parâmetros
 grouped_parameters = (
@@ -202,11 +201,9 @@ grouped_parameters = (
     .reset_index(name="Quantidade de leituras")
 )
 
-# Salva o resumo em website/data
-SPLIT_GRUPOS_PATH = PROJECT_ROOT / "website" / "data" / "split_grupos_parametros.csv"
-
+grouped_parameters_csv_path = DATA_FOLDER / "split_grupos_parametros.csv"
 grouped_parameters.to_csv(
-    SPLIT_GRUPOS_PATH,
+    grouped_parameters_csv_path,
     index=False,
     encoding="utf-8",
 )
@@ -218,7 +215,7 @@ ZIP_PATH.unlink(missing_ok=True)
 # Exibe os caminhos dos arquivos
 print("Filtered data saved to:", filtered_csv_path.absolute())
 print("Parameters summary saved to:", parameters_csv_path.absolute())
-print("Split water samples data was saved to:", SPLIT_AMOSTRAS_PATH.absolute())
+print("Split water samples data was saved to:", split_amostras_path.absolute())
 print("Split individual analysis data was saved to:", analyses_csv_path.absolute())
-print("Split parameter groups saved to:", SPLIT_GRUPOS_PATH.absolute())
+print("Split parameter groups saved to:", grouped_parameters_csv_path.absolute())
 # CSV_PATH.unlink(missing_ok=True)
