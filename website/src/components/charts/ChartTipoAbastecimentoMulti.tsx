@@ -277,6 +277,18 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
     ),
   );
 
+  const barCountMaximum = useMemo(() => {
+    if (!aggregatedBarSamples) return 1;
+
+    const totals = d3.rollups(
+      aggregatedBarSamples,
+      (values) => d3.sum(values, (sample) => sample.count),
+      (sample) => sample.tipoAbastecimento,
+    );
+
+    return Math.max(1, d3.max(totals, ([, count]) => count) ?? 1);
+  }, [aggregatedBarSamples]);
+
   //
   // Aggregate parameter readings by municipality
   //
@@ -382,11 +394,24 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
         .y()
         .fieldN("tipoAbastecimento")
         .title("Forma de abastecimento")
-        .sort("-x"),
+        .scale({ domain: ["SAA", "SAI", "SAC"] }),
 
-      vl.x().fieldQ("count").aggregate("sum").title("Número de amostras"),
+      vl
+        .x()
+        .fieldQ("count")
+        .aggregate("sum")
+        .title("Número de amostras")
+        .axis({ format: "d", tickMinStep: 1 })
+        .scale({ domain: [0, barCountMaximum], nice: false }),
 
-      vl.color().fieldN("tipoAbastecimento").title("Tipo de abastecimento"),
+      vl
+        .color()
+        .fieldN("tipoAbastecimento")
+        .title("Tipo de abastecimento")
+        .scale({
+          domain: ["SAA", "SAI", "SAC"],
+          range: ["#3478B9", "#269B70", "#E87532"],
+        }),
 
       vl.tooltip({
         field: "count",
