@@ -11,6 +11,10 @@ export type TipoAbastecimento = (typeof TIPO_ABASTECIMENTO_ACRONYMS)[number];
 export type ParameterGroup = (typeof PARAMETER_GROUPS)[number];
 export type BrazillianState = (typeof BRAZILLIAN_STATES_UF_LIST)[number];
 
+export interface MotivoColetaCount {
+  motivoColeta: MotivoColeta;
+  quantidadeLeituras: number;
+}
 export interface ParameterGroupCount {
   idAmostra: string;
   grupoParametros: ParameterGroup;
