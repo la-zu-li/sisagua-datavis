@@ -1,7 +1,9 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import * as d3 from "d3";
 import * as vl from "vega-lite-api";
 import { VegaEmbed } from "react-vega";
+import Button from "react-bootstrap/Button";
+import Form from "react-bootstrap/Form";
 
 import { vegaOptions } from "../../vegaOptions";
 
@@ -71,6 +73,15 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
     useState<ParameterGroupSelection>("Todos os grupos");
   // Estado selecionado no dropdown
   const [selectedUf, setSelectedUf] = useState<GeoSelection>(uf);
+  const [selectedDateStart, setSelectedDateStart] = useState(
+    initialDateInput(dateStart, "start"),
+  );
+  const [selectedDateEnd, setSelectedDateEnd] = useState(
+    initialDateInput(dateEnd, "end"),
+  );
+  const [appliedDateStart, setAppliedDateStart] =
+    useState(selectedDateStart);
+  const [appliedDateEnd, setAppliedDateEnd] = useState(selectedDateEnd);
   //
   // Load data
   //
@@ -78,12 +89,53 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
   const { data: geoData, isPending: isGeoPending } =
     selectedUf == "BR" ? useBrazilGeoData() : useStateGeoData(selectedUf);
 
-  const { data: samples, isPending: isSamplesPending } = useFilterData({
+  const { data: allUfSamples, isPending: isSamplesPending } = useFilterData({
     // Brasil significa não filtrar pela UF
     uf: selectedUf === "BR" ? undefined : selectedUf,
-    dateStart,
-    dateEnd,
   });
+
+  const dateBounds = useMemo(() => {
+    const start =
+      normalizeDateLimit(dateStart, "start") ??
+      (allUfSamples ? d3.min(allUfSamples, (sample) => sample.date) : undefined);
+    const end =
+      normalizeDateLimit(dateEnd, "end") ??
+      (allUfSamples ? d3.max(allUfSamples, (sample) => sample.date) : undefined);
+
+    return { start, end };
+  }, [allUfSamples, dateStart, dateEnd]);
+
+  useEffect(() => {
+    const start = dateBounds.start;
+    const end = dateBounds.end;
+    if (!start || !end) return;
+
+    setSelectedDateStart((current) =>
+      clampDateInput(current, start, end),
+    );
+    setSelectedDateEnd((current) =>
+      clampDateInput(current, start, end),
+    );
+    setAppliedDateStart((current) =>
+      clampDateInput(current, start, end),
+    );
+    setAppliedDateEnd((current) =>
+      clampDateInput(current, start, end),
+    );
+  }, [dateBounds.start, dateBounds.end]);
+
+  const samples = useMemo(() => {
+    if (!allUfSamples) return undefined;
+
+    const start = toValidDate(appliedDateStart);
+    const end = toValidDate(appliedDateEnd);
+
+    return allUfSamples.filter((sample) => {
+      if (start && sample.date < start) return false;
+      if (end && sample.date > end) return false;
+      return true;
+    });
+  }, [allUfSamples, appliedDateStart, appliedDateEnd]);
 
   const { data: parameterGroups, isPending: isGroupsPending } =
     useParameterGroupsData();
@@ -121,6 +173,31 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
       selectedIds.has(String(sample.idAmostra)),
     );
   }, [samples, selectedParameterGroups, selectedGroup]);
+
+  const lineCountMaximum = useMemo(() => {
+    if (!allUfSamples) return 1;
+
+    const fixedScaleSamples = allUfSamples.filter((sample) => {
+      if (dateBounds.start && sample.date < dateBounds.start) return false;
+      if (dateBounds.end && sample.date > dateBounds.end) return false;
+      return true;
+    });
+
+    const counts = new Map<string, number>();
+
+    fixedScaleSamples.forEach((sample) => {
+      const dateKey = sample.date.toISOString().slice(0, 10);
+      const key = `${dateKey}|${sample.tipoAbastecimento}`;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    });
+
+    return Math.max(1, ...counts.values());
+  }, [allUfSamples, dateBounds.start, dateBounds.end]);
+
+  const lineDateDomain = [
+    toValidDate(appliedDateStart)?.toISOString(),
+    toValidDate(appliedDateEnd)?.toISOString(),
+  ] as [string | undefined, string | undefined];
 
   //
   // Join samples and parameter groups
@@ -295,14 +372,29 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
   // Lines
   //
 
+  let lineX = vl
+    .x()
+    .timeUnit("yearmonthdate")
+    .fieldT("date")
+    .title("Data da coleta");
+
+  if (lineDateDomain[0] && lineDateDomain[1]) {
+    lineX = lineX.scale({ domain: lineDateDomain });
+  }
+
   const linesView = vl
-    .markLine()
+    .markLine({ point: true })
     .data(filteredSamples)
     .transform(vl.filter(tipoAbastecimentoFilter), vl.filter(geocodigoFilter))
     .encode(
-      vl.x().timeUnit("yearmonthdate").fieldT("date").title("Data da coleta"),
+      lineX,
 
-      vl.y().aggregate("count").title("Número de amostras"),
+      vl
+        .y()
+        .aggregate("count")
+        .title("Número de amostras")
+        .axis({ format: "d", tickMinStep: 1 })
+        .scale({ domain: [0, lineCountMaximum], nice: false }),
 
       vl.color().fieldN("tipoAbastecimento").title("Tipo de abastecimento"),
     )
@@ -402,6 +494,12 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
     .params(tipoAbastecimentoFilter, geocodigoFilter);
 
   const spec = panel.toSpec();
+  const dateInputMin = dateBounds.start
+    ? formatDateInput(dateBounds.start)
+    : undefined;
+  const dateInputMax = dateBounds.end
+    ? formatDateInput(dateBounds.end)
+    : undefined;
 
   return (
     <section>
@@ -416,10 +514,111 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
         />
       </div>
 
+      {dateInputMin !== undefined &&
+        dateInputMax !== undefined && (
+          <Form
+            className="d-flex align-items-end gap-3 flex-wrap mb-3"
+            aria-label="Limites de data"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setAppliedDateStart(selectedDateStart);
+              setAppliedDateEnd(selectedDateEnd);
+            }}
+          >
+            <Form.Group controlId="date-start">
+              <Form.Label>Data inicial</Form.Label>
+              <Form.Control
+                type="date"
+                required
+                min={dateInputMin}
+                max={selectedDateEnd || dateInputMax}
+                value={formatDateInput(selectedDateStart)}
+                onChange={(event) =>
+                  setSelectedDateStart(event.target.value)
+                }
+              />
+            </Form.Group>
+            <Form.Group controlId="date-end">
+              <Form.Label>Data final</Form.Label>
+              <Form.Control
+                type="date"
+                required
+                min={selectedDateStart || dateInputMin}
+                max={dateInputMax}
+                value={formatDateInput(selectedDateEnd)}
+                onChange={(event) =>
+                  setSelectedDateEnd(event.target.value)
+                }
+              />
+            </Form.Group>
+            <Button
+              type="submit"
+              variant="primary"
+            >
+              Aplicar
+            </Button>
+          </Form>
+        )}
+
       <VegaEmbed key={selectedUf} spec={spec} options={vegaOptions} />
     </section>
   );
 };
+
+function toValidDate(value: Date | string | undefined): Date | undefined {
+  if (!value) return undefined;
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
+function initialDateInput(
+  value: Date | string | undefined,
+  limit: "start" | "end",
+): string {
+  const date = normalizeDateLimit(value, limit);
+  return date ? formatDateInput(date) : "";
+}
+
+function clampDateInput(
+  value: string,
+  start: Date,
+  end: Date,
+): string {
+  const date = toValidDate(value);
+  if (!date) return formatDateInput(start);
+  if (date < start) return formatDateInput(start);
+  if (date > end) return formatDateInput(end);
+  return formatDateInput(date);
+}
+
+function normalizeDateLimit(
+  value: Date | string | undefined,
+  limit: "start" | "end",
+): Date | undefined {
+  if (!value) return undefined;
+
+  if (typeof value === "string" && /^\d{4}$/.test(value)) {
+    return limit === "start"
+      ? new Date(`${value}-01-01T00:00:00`)
+      : new Date(`${value}-12-31T23:59:59`);
+  }
+
+  return toValidDate(value);
+}
+
+function formatDateInput(value: Date | string): string {
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return value;
+  }
+
+  const date = toValidDate(value);
+  if (!date) return "";
+
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
 
 //
 // Aggregate samples by municipality and supply type
