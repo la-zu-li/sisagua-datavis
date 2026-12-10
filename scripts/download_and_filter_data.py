@@ -3,6 +3,7 @@ from pathlib import Path
 from urllib.request import urlretrieve
 
 import duckdb
+import numpy as np
 import pandas as pd
 from slugify import slugify
 
@@ -127,6 +128,24 @@ def separate_samples_and_analyses(data: pd.DataFrame):
     return samples, analyses
 
 
+def split_analyses_by_type(df: pd.DataFrame) -> pd.DataFrame:
+
+    df["TipoResultado"] = np.select(
+        [
+            df["Resultado"].eq("MENOR_LQ"),
+            df["Resultado"].eq("MENOR_LD"),
+        ],
+        [
+            "Menor que LQ",
+            "Menor que LD",
+        ],
+        default="Quantificado",
+    )
+    df["Resultado"] = df["Resultado"].replace(["MENOR_LQ", "MENOR_LD"], np.nan)
+
+    return df
+
+
 def rename_parameters(df: pd.DataFrame) -> pd.DataFrame:
     df["Parâmetro (demais parâmetros)"] = (
         df["Parâmetro (demais parâmetros)"]
@@ -202,6 +221,8 @@ data = filter_data(DB)
 
 # Remove unwanted whitespace
 data = remove_unwanted_whitespace(data)
+
+data = split_analyses_by_type(data)
 
 print("Saving filtered data...")
 filtered_csv_path = CSV_PATH.with_suffix(".filtered.csv")
