@@ -1,30 +1,21 @@
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import {
-  BRAZILLIAN_STATES_LIST,
+  BRAZILLIAN_STATES_UF_LIST,
   MOTIVO_COLETA_GROUPS,
-  TIPO_ABASTECIMENTO_GROUPS,
+  TIPO_ABASTECIMENTO_ACRONYMS,
+  PARAMETER_GROUPS,
 } from "../constants";
 
 export type MotivoColeta = (typeof MOTIVO_COLETA_GROUPS)[number];
-
-export type TipoAbastecimento = (typeof TIPO_ABASTECIMENTO_GROUPS)[number];
-
-export type ParameterGroup =
-  | "Substâncias Inorgânicas"
-  | "Produtos secundários de desinfecção"
-  | "Radioatividade"
-  | "Parâmetros Organolépticos"
-  | "Outros"
-  | "Agrotóxicos";
+export type TipoAbastecimento = (typeof TIPO_ABASTECIMENTO_ACRONYMS)[number];
+export type ParameterGroup = (typeof PARAMETER_GROUPS)[number];
+export type BrazillianState = (typeof BRAZILLIAN_STATES_UF_LIST)[number];
 
 export interface ParameterGroupCount {
   idAmostra: string;
   grupoParametros: ParameterGroup;
   quantidadeLeituras: number;
 }
-
-export type BrazillianState = (typeof BRAZILLIAN_STATES_LIST)[number];
-
 export interface Sample {
   idAmostra: string | number;
   regiaoGeografica: string;

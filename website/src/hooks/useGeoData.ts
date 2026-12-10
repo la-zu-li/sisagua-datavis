@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { loadStateGeoData } from "../data/geodata";
 import type { BrazillianState, GeoSelection } from "../data/data.types";
-import { BRAZILLIAN_STATES_LIST } from "../constants";
+import { BRAZILLIAN_STATES_UF_LIST } from "../constants";
 
 export function useStateGeoData(uf: BrazillianState) {
   return useQuery({
@@ -18,7 +18,7 @@ export function useBrazilGeoData() {
     queryKey: ["geodata"],
     queryFn: async () => {
       const featuresByState = await Promise.all(
-        BRAZILLIAN_STATES_LIST.map((uf) =>
+        BRAZILLIAN_STATES_UF_LIST.map((uf) =>
           queryClient.query({
             queryKey: ["geodata", uf],
             queryFn: () => loadStateGeoData(uf!),

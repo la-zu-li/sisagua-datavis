@@ -1,4 +1,4 @@
-export const BRAZILLIAN_STATES_LIST = [
+export const BRAZILLIAN_STATES_UF_LIST = [
   "AC",
   "AL",
   "AM",
@@ -28,7 +28,43 @@ export const BRAZILLIAN_STATES_LIST = [
   "TO",
 ] as const;
 
-export const TIPO_ABASTECIMENTO_GROUPS = ["SAI", "SAC", "SAA"] as const;
+export const BRAZILLIAN_STATES_NAMES_LIST = [
+  "Acre",
+  "Alagoas",
+  "Amazonas",
+  "Amapá",
+  "Bahia",
+  "Ceará",
+  "Distrito Federal",
+  "Espírito Santo",
+  "Goiás",
+  "Maranhão",
+  "Minas Gerais",
+  "Mato Grosso do Sul",
+  "Mato Grosso",
+  "Pará",
+  "Paraíba",
+  "Pernambuco",
+  "Piauí",
+  "Paraná",
+  "Rio de Janeiro",
+  "Rio Grande do Norte",
+  "Rondônia",
+  "Roraima",
+  "Rio Grande do Sul",
+  "Santa Catarina",
+  "Sergipe",
+  "São Paulo",
+  "Tocantins",
+] as const;
+
+export const TIPO_ABASTECIMENTO_ACRONYMS = ["SAI", "SAC", "SAA"] as const;
+
+export const TIPO_ABASTECIMENTO_NAMES = [
+  "Solução alternativa individual",
+  "Solução alternativa coletiva",
+  "Sistema de Abastecimento de Água",
+] as const;
 
 export const MOTIVO_COLETA_GROUPS = [
   "Rotina",
