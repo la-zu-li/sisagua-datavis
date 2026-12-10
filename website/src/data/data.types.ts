@@ -58,6 +58,3 @@ export type MunicipalitiesGeoJSON = FeatureCollection<
   Geometry,
   MunicipalityPropertiesRaw
 >;
-
-// Permite selecionar um estado ou o Brasil inteiro
-export type GeoSelection = BrazillianState | "BR";

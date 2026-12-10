@@ -16,16 +16,13 @@ import type {
   DataFilters,
   TipoAbastecimento,
   ParameterGroup,
-  ParameterGroupCount,
 } from "../../data/data.types";
 
-import { PARAMETER_GROUPS } from "../../constants";
-import type { GeoSelection } from "../../data/data.types";
-
-import { BRAZILLIAN_STATES_LIST } from "../../constants";
-type MapMode = "abastecimento" | "parametros";
-
-type GroupFilter = "Todos os grupos" | ParameterGroup;
+import StateSelect, { type GeoSelection } from "../ui-components/StateSelect";
+import ParameterGroupSelect, {
+  type ParameterGroupSelection,
+} from "../ui-components/ParameterGroupSelect";
+import MapModeSelect, { type MapMode } from "../ui-components/MapModeSelect";
 
 type JoinedParameterGroup = {
   geocodigo: string;
@@ -71,7 +68,7 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
   const [mapMode, setMapMode] = useState<MapMode>("abastecimento");
 
   const [selectedGroup, setSelectedGroup] =
-    useState<GroupFilter>("Todos os grupos");
+    useState<ParameterGroupSelection>("Todos os grupos");
   // Estado selecionado no dropdown
   const [selectedUf, setSelectedUf] = useState<GeoSelection>(uf);
   //
@@ -419,61 +416,12 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
           marginBottom: "16px",
         }}
       >
-        {/* Dropdown de estado */}
-        <div>
-          <label htmlFor="state-select">Estado: </label>
-
-          <select
-            id="state-select"
-            value={selectedUf}
-            onChange={(event) =>
-              setSelectedUf(event.target.value as GeoSelection)
-            }
-          >
-            <option value="BR">Brasil</option>
-
-            {BRAZILLIAN_STATES_LIST.map((state) => (
-              <option key={state} value={state}>
-                {state}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="map-mode">Visualização do mapa: </label>
-
-          <select
-            id="map-mode"
-            value={mapMode}
-            onChange={(event) => setMapMode(event.target.value as MapMode)}
-          >
-            <option value="abastecimento">SAA / SAI / SAC predominante</option>
-
-            <option value="parametros">Grupos de parâmetros</option>
-          </select>
-        </div>
-
-        <div>
-          <label htmlFor="parameter-group">Filtrar por grupo: </label>
-
-          <select
-            id="parameter-group"
-            value={selectedGroup}
-            onChange={(event) =>
-              setSelectedGroup(event.target.value as GroupFilter)
-            }
-          >
-            <option value="Todos os grupos">
-              Todos os grupos (sem filtro)
-            </option>
-
-            {PARAMETER_GROUPS.map((group) => (
-              <option key={group} value={group}>
-                {group}
-              </option>
-            ))}
-          </select>
-        </div>
+        <StateSelect value={selectedUf} onChange={setSelectedUf} />
+        <MapModeSelect value={mapMode} onChange={setMapMode} />
+        <ParameterGroupSelect
+          value={selectedGroup}
+          onChange={setSelectedGroup}
+        />
       </div>
 
       <VegaEmbed key={selectedUf} spec={spec} options={vegaOptions} />
