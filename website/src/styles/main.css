@@ -3,3 +3,11 @@
   color: white;
   background-color: darkblue;
 }
+
+.filters-container {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}

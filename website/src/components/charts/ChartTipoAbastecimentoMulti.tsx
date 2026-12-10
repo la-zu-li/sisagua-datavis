@@ -407,15 +407,7 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
     <section>
       <h2>Análise de abastecimento e parâmetros</h2>
 
-      <div
-        style={{
-          display: "flex",
-          gap: "24px",
-          alignItems: "center",
-          flexWrap: "wrap",
-          marginBottom: "16px",
-        }}
-      >
+      <div className="filters-container">
         <StateSelect value={selectedUf} onChange={setSelectedUf} />
         <MapModeSelect value={mapMode} onChange={setMapMode} />
         <ParameterGroupSelect
