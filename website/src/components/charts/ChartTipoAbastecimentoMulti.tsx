@@ -18,6 +18,8 @@ import type {
   DataFilters,
   TipoAbastecimento,
   ParameterGroup,
+  MotivoColeta,
+  MotivoColetaCount
 } from "../../data/data.types";
 
 import StateSelect, { type GeoSelection } from "../ui-components/StateSelect";
@@ -25,6 +27,7 @@ import ParameterGroupSelect, {
   type ParameterGroupSelection,
 } from "../ui-components/ParameterGroupSelect";
 import MapModeSelect, { type MapMode } from "../ui-components/MapModeSelect";
+import MotivoColetaSelect,{type MotivoColetaSelection} from "../ui-components/MotivoColetaSelect";
 
 type JoinedParameterGroup = {
   geocodigo: string;
@@ -85,7 +88,8 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
   //
   // Load data
   //
-
+  const [selectedMotivo, setSelectedMotivo] =
+  useState<MotivoColetaSelection>("Todos os motivos");
   const { data: geoData, isPending: isGeoPending } =
     selectedUf == "BR" ? useBrazilGeoData() : useStateGeoData(selectedUf);
 
@@ -159,20 +163,36 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
       return undefined;
     }
 
-    // No parameter group filter
-    if (selectedGroup === "Todos os grupos") {
-      return samples;
+    let filtered = samples;
+
+    // Filtra pelo grupo de parâmetros
+    if (selectedGroup !== "Todos os grupos") {
+      const selectedIds = new Set(
+        selectedParameterGroups.map(
+          (d) => String(d.idAmostra)
+        )
+      );
+
+      filtered = filtered.filter((sample) =>
+        selectedIds.has(String(sample.idAmostra))
+      );
     }
 
-    // IDs of samples containing the selected parameter group
-    const selectedIds = new Set(
-      selectedParameterGroups.map((d) => String(d.idAmostra)),
-    );
+    // Filtra pelo motivo da coleta
+    if (selectedMotivo !== "Todos os motivos") {
+      filtered = filtered.filter(
+        (sample) => sample.motivoColeta === selectedMotivo
+      );
+    }
 
-    return samples.filter((sample) =>
-      selectedIds.has(String(sample.idAmostra)),
-    );
-  }, [samples, selectedParameterGroups, selectedGroup]);
+    return filtered;
+
+  }, [
+    samples,
+    selectedParameterGroups,
+    selectedGroup,
+    selectedMotivo,
+  ]);
 
   const lineCountMaximum = useMemo(() => {
     if (!allUfSamples) return 1;
@@ -511,6 +531,10 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
         <ParameterGroupSelect
           value={selectedGroup}
           onChange={setSelectedGroup}
+        />
+        <MotivoColetaSelect
+          value={selectedMotivo}
+          onChange={setSelectedMotivo}
         />
       </div>
 
