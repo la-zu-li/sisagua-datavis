@@ -77,10 +77,18 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
   // Estado selecionado no dropdown
   const [selectedUf, setSelectedUf] = useState<GeoSelection>(uf);
   const [selectedDateStart, setSelectedDateStart] = useState(
-    initialDateInput(dateStart, "start"),
+    dateStart instanceof Date
+      ? formatDateInput(dateStart)
+      : /^\d{4}$/.test(dateStart ?? "")
+        ? `${dateStart}-01-01`
+        : dateStart ?? "",
   );
   const [selectedDateEnd, setSelectedDateEnd] = useState(
-    initialDateInput(dateEnd, "end"),
+    dateEnd instanceof Date
+      ? formatDateInput(dateEnd)
+      : /^\d{4}$/.test(dateEnd ?? "")
+        ? `${dateEnd}-12-31`
+        : dateEnd ?? "",
   );
   const [appliedDateStart, setAppliedDateStart] =
     useState(selectedDateStart);
@@ -99,12 +107,24 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
   });
 
   const dateBounds = useMemo(() => {
-    const start =
-      normalizeDateLimit(dateStart, "start") ??
-      (allUfSamples ? d3.min(allUfSamples, (sample) => sample.date) : undefined);
-    const end =
-      normalizeDateLimit(dateEnd, "end") ??
-      (allUfSamples ? d3.max(allUfSamples, (sample) => sample.date) : undefined);
+    const start = dateStart
+      ? dateStart instanceof Date
+        ? dateStart
+        : /^\d{4}$/.test(dateStart)
+          ? new Date(Number(dateStart), 0, 1)
+          : new Date(dateStart)
+      : allUfSamples
+        ? d3.min(allUfSamples, (sample) => sample.date)
+        : undefined;
+    const end = dateEnd
+      ? dateEnd instanceof Date
+        ? dateEnd
+        : /^\d{4}$/.test(dateEnd)
+          ? new Date(Number(dateEnd), 11, 31)
+          : new Date(dateEnd)
+      : allUfSamples
+        ? d3.max(allUfSamples, (sample) => sample.date)
+        : undefined;
 
     return { start, end };
   }, [allUfSamples, dateStart, dateEnd]);
@@ -114,25 +134,20 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
     const end = dateBounds.end;
     if (!start || !end) return;
 
-    setSelectedDateStart((current) =>
-      clampDateInput(current, start, end),
-    );
-    setSelectedDateEnd((current) =>
-      clampDateInput(current, start, end),
-    );
-    setAppliedDateStart((current) =>
-      clampDateInput(current, start, end),
-    );
-    setAppliedDateEnd((current) =>
-      clampDateInput(current, start, end),
-    );
+    const startInput = formatDateInput(start);
+    const endInput = formatDateInput(end);
+
+    setSelectedDateStart((current) => current || startInput);
+    setSelectedDateEnd((current) => current || endInput);
+    setAppliedDateStart((current) => current || startInput);
+    setAppliedDateEnd((current) => current || endInput);
   }, [dateBounds.start, dateBounds.end]);
 
   const samples = useMemo(() => {
     if (!allUfSamples) return undefined;
 
-    const start = toValidDate(appliedDateStart);
-    const end = toValidDate(appliedDateEnd);
+    const start = appliedDateStart ? new Date(appliedDateStart) : undefined;
+    const end = appliedDateEnd ? new Date(appliedDateEnd) : undefined;
 
     return allUfSamples.filter((sample) => {
       if (start && sample.date < start) return false;
@@ -215,8 +230,8 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
   }, [allUfSamples, dateBounds.start, dateBounds.end]);
 
   const lineDateDomain = [
-    toValidDate(appliedDateStart)?.toISOString(),
-    toValidDate(appliedDateEnd)?.toISOString(),
+    appliedDateStart ? new Date(appliedDateStart).toISOString() : undefined,
+    appliedDateEnd ? new Date(appliedDateEnd).toISOString() : undefined,
   ] as [string | undefined, string | undefined];
 
   //
@@ -418,7 +433,8 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
 
       vl.color().fieldN("tipoAbastecimento").title("Tipo de abastecimento"),
     )
-    .title("Evolução das amostras por abastecimento");
+    .title("Evolução das amostras por abastecimento")
+    .width(500);
 
   //
   // Map color encoding
@@ -589,58 +605,20 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
   );
 };
 
-function toValidDate(value: Date | string | undefined): Date | undefined {
-  if (!value) return undefined;
-  const date = value instanceof Date ? value : new Date(value);
-  return Number.isNaN(date.getTime()) ? undefined : date;
-}
-
-function initialDateInput(
+function formatDateInput(
   value: Date | string | undefined,
-  limit: "start" | "end",
 ): string {
-  const date = normalizeDateLimit(value, limit);
-  return date ? formatDateInput(date) : "";
-}
-
-function clampDateInput(
-  value: string,
-  start: Date,
-  end: Date,
-): string {
-  const date = toValidDate(value);
-  if (!date) return formatDateInput(start);
-  if (date < start) return formatDateInput(start);
-  if (date > end) return formatDateInput(end);
-  return formatDateInput(date);
-}
-
-function normalizeDateLimit(
-  value: Date | string | undefined,
-  limit: "start" | "end",
-): Date | undefined {
-  if (!value) return undefined;
-
-  if (typeof value === "string" && /^\d{4}$/.test(value)) {
-    return limit === "start"
-      ? new Date(`${value}-01-01T00:00:00`)
-      : new Date(`${value}-12-31T23:59:59`);
+  if (!value) return "";
+  if (typeof value === "string") {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    value = date;
   }
 
-  return toValidDate(value);
-}
-
-function formatDateInput(value: Date | string): string {
-  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    return value;
-  }
-
-  const date = toValidDate(value);
-  if (!date) return "";
-
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
+  const year = value.getFullYear();
+  const month = String(value.getMonth() + 1).padStart(2, "0");
+  const day = String(value.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 }
 
