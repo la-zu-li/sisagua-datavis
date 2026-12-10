@@ -1,4 +1,5 @@
 import React from "react";
+import Select from "./Select";
 
 import { MOTIVO_COLETA_GROUPS } from "../../constants";
 import type { MotivoColeta } from "../../data/data.types";
@@ -16,30 +17,23 @@ const MotivoColetaSelect: React.FC<Props> = ({
   value,
   onChange,
 }) => {
+  const motivoColetaSelections = [
+    "Todos os motivos",
+    ...MOTIVO_COLETA_GROUPS,
+  ] as const;
+
+  const motivoColetaOptions = motivoColetaSelections.map((motivo) => ({
+    value: motivo,
+    label: motivo,
+  }));
+
   return (
-    <div>
-      <label htmlFor="motivo-coleta-select">
-        Motivo da coleta:{" "}
-      </label>
-
-      <select
-        id="motivo-coleta-select"
-        value={value}
-        onChange={(event) =>
-          onChange(event.target.value as MotivoColetaSelection)
-        }
-      >
-        <option value="Todos os motivos">
-          Todos os motivos
-        </option>
-
-        {MOTIVO_COLETA_GROUPS.map((motivo) => (
-          <option key={motivo} value={motivo}>
-            {motivo}
-          </option>
-        ))}
-      </select>
-    </div>
+    <Select
+      label="Motivo da coleta"
+      value={value}
+      options={motivoColetaOptions}
+      onChange={onChange}
+    />
   );
 };
 
