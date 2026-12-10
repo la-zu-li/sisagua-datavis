@@ -1,4 +1,5 @@
 import { useId } from "react";
+import Form from "react-bootstrap/Form";
 
 type Props<T extends string> = {
   label?: string;
@@ -15,9 +16,9 @@ function Select<T extends string>({
 }: Props<T>) {
   const id = useId();
   return (
-    <div>
-      {label && <label htmlFor={id}>{label}:</label>}
-      <select
+    <Form.Group>
+      {label && <Form.Label htmlFor={id}>{label}</Form.Label>}
+      <Form.Select
         id={id}
         value={value}
         onChange={(event) => onChange(event.target.value as T)}
@@ -27,8 +28,8 @@ function Select<T extends string>({
             {option.label}
           </option>
         ))}
-      </select>
-    </div>
+      </Form.Select>
+    </Form.Group>
   );
 }
 
