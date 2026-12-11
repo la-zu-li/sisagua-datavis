@@ -19,7 +19,7 @@ import type {
   TipoAbastecimento,
   ParameterGroup,
   MotivoColeta,
-  MotivoColetaCount
+  MotivoColetaCount,
 } from "../../data/data.types";
 
 import StateSelect, { type GeoSelection } from "../ui-components/StateSelect";
@@ -27,7 +27,9 @@ import ParameterGroupSelect, {
   type ParameterGroupSelection,
 } from "../ui-components/ParameterGroupSelect";
 import MapModeSelect, { type MapMode } from "../ui-components/MapModeSelect";
-import MotivoColetaSelect,{type MotivoColetaSelection} from "../ui-components/MotivoColetaSelect";
+import MotivoColetaSelect, {
+  type MotivoColetaSelection,
+} from "../ui-components/MotivoColetaSelect";
 
 type JoinedParameterGroup = {
   geocodigo: string;
@@ -81,23 +83,22 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
       ? formatDateInput(dateStart)
       : /^\d{4}$/.test(dateStart ?? "")
         ? `${dateStart}-01-01`
-        : dateStart ?? "",
+        : (dateStart ?? ""),
   );
   const [selectedDateEnd, setSelectedDateEnd] = useState(
     dateEnd instanceof Date
       ? formatDateInput(dateEnd)
       : /^\d{4}$/.test(dateEnd ?? "")
         ? `${dateEnd}-12-31`
-        : dateEnd ?? "",
+        : (dateEnd ?? ""),
   );
-  const [appliedDateStart, setAppliedDateStart] =
-    useState(selectedDateStart);
+  const [appliedDateStart, setAppliedDateStart] = useState(selectedDateStart);
   const [appliedDateEnd, setAppliedDateEnd] = useState(selectedDateEnd);
   //
   // Load data
   //
   const [selectedMotivo, setSelectedMotivo] =
-  useState<MotivoColetaSelection>("Todos os motivos");
+    useState<MotivoColetaSelection>("Todos os motivos");
   const { data: geoData, isPending: isGeoPending } =
     selectedUf == "BR" ? useBrazilGeoData() : useStateGeoData(selectedUf);
 
@@ -183,31 +184,23 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
     // Filtra pelo grupo de parâmetros
     if (selectedGroup !== "Todos os grupos") {
       const selectedIds = new Set(
-        selectedParameterGroups.map(
-          (d) => String(d.idAmostra)
-        )
+        selectedParameterGroups.map((d) => String(d.idAmostra)),
       );
 
       filtered = filtered.filter((sample) =>
-        selectedIds.has(String(sample.idAmostra))
+        selectedIds.has(String(sample.idAmostra)),
       );
     }
 
     // Filtra pelo motivo da coleta
     if (selectedMotivo !== "Todos os motivos") {
       filtered = filtered.filter(
-        (sample) => sample.motivoColeta === selectedMotivo
+        (sample) => sample.motivoColeta === selectedMotivo,
       );
     }
 
     return filtered;
-
-  }, [
-    samples,
-    selectedParameterGroups,
-    selectedGroup,
-    selectedMotivo,
-  ]);
+  }, [samples, selectedParameterGroups, selectedGroup, selectedMotivo]);
 
   const lineCountMaximum = useMemo(() => {
     if (!allUfSamples) return 1;
@@ -457,6 +450,26 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
         .scale({ domain: [0, lineCountMaximum], nice: false }),
 
       vl.color().fieldN("tipoAbastecimento").title("Tipo de abastecimento"),
+
+      vl.tooltip([
+        {
+          field: "date",
+          timeUnit: "yearmonthdate",
+          type: "temporal",
+          title: "Data da coleta",
+        },
+        {
+          field: "*",
+          aggregate: "count",
+          type: "quantitative",
+          title: "Número de amostras",
+        },
+        {
+          field: "tipoAbastecimento",
+          type: "nominal",
+          title: "Tipo de abastecimento",
+        },
+      ]),
     )
     .title("Evolução das amostras por abastecimento")
     .width(500);
@@ -579,60 +592,50 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
         />
       </div>
 
-      {dateInputMin !== undefined &&
-        dateInputMax !== undefined && (
-          <Form
-            className="d-flex align-items-end gap-3 flex-wrap mb-3"
-            aria-label="Limites de data"
-            onSubmit={(event) => {
-              event.preventDefault();
-              setAppliedDateStart(selectedDateStart);
-              setAppliedDateEnd(selectedDateEnd);
-            }}
-          >
-            <Form.Group controlId="date-start">
-              <Form.Label>Data inicial</Form.Label>
-              <Form.Control
-                type="date"
-                required
-                min={dateInputMin}
-                max={selectedDateEnd || dateInputMax}
-                value={formatDateInput(selectedDateStart)}
-                onChange={(event) =>
-                  setSelectedDateStart(event.target.value)
-                }
-              />
-            </Form.Group>
-            <Form.Group controlId="date-end">
-              <Form.Label>Data final</Form.Label>
-              <Form.Control
-                type="date"
-                required
-                min={selectedDateStart || dateInputMin}
-                max={dateInputMax}
-                value={formatDateInput(selectedDateEnd)}
-                onChange={(event) =>
-                  setSelectedDateEnd(event.target.value)
-                }
-              />
-            </Form.Group>
-            <Button
-              type="submit"
-              variant="primary"
-            >
-              Aplicar
-            </Button>
-          </Form>
-        )}
+      {dateInputMin !== undefined && dateInputMax !== undefined && (
+        <Form
+          className="d-flex align-items-end gap-3 flex-wrap mb-3"
+          aria-label="Limites de data"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setAppliedDateStart(selectedDateStart);
+            setAppliedDateEnd(selectedDateEnd);
+          }}
+        >
+          <Form.Group controlId="date-start">
+            <Form.Label>Data inicial</Form.Label>
+            <Form.Control
+              type="date"
+              required
+              min={dateInputMin}
+              max={selectedDateEnd || dateInputMax}
+              value={formatDateInput(selectedDateStart)}
+              onChange={(event) => setSelectedDateStart(event.target.value)}
+            />
+          </Form.Group>
+          <Form.Group controlId="date-end">
+            <Form.Label>Data final</Form.Label>
+            <Form.Control
+              type="date"
+              required
+              min={selectedDateStart || dateInputMin}
+              max={dateInputMax}
+              value={formatDateInput(selectedDateEnd)}
+              onChange={(event) => setSelectedDateEnd(event.target.value)}
+            />
+          </Form.Group>
+          <Button type="submit" variant="primary">
+            Aplicar
+          </Button>
+        </Form>
+      )}
 
       <VegaEmbed key={selectedUf} spec={spec} options={vegaOptions} />
     </section>
   );
 };
 
-function formatDateInput(
-  value: Date | string | undefined,
-): string {
+function formatDateInput(value: Date | string | undefined): string {
   if (!value) return "";
   if (typeof value === "string") {
     if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
