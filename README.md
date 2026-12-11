@@ -20,15 +20,13 @@ source .venv/bin/activate
 ```
 
 Install the python dependencies:
-Dentro da pasta scripts: sisagua-datavis rode
 ```bash
 pip install -r requirements.txt
 ```
 
 And finally, run the script. It should download the dataset and save a filtered version of it.
-Dentro da pasta scripts: sisagua-datavis\scripts\download_and_filter_data.py rode os seguintes comandos:
 ```bash
-python download_and_filter_data.py
+python scripts/download_and_filter_data.py
 ```
 
 ## Running the project
