@@ -10,7 +10,7 @@ type props = {
 
 const mapModeOptions = [
   { value: "abastecimento" as MapMode, label: "SAA / SAI / SAC predominante" },
-  { value: "parametros" as MapMode, label: "Grupos de parâmetros" },
+  { value: "parametros" as MapMode, label: "Número de Leituras" },
 ];
 
 const MapModeSelect: React.FC<props> = ({ value, onChange }) => {
