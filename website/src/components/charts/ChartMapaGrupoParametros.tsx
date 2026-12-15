@@ -4,16 +4,16 @@ import * as vl from "vega-lite-api";
 
 import { vegaOptions } from "../../vegaOptions";
 
-import type { DataFilters, ParameterGroup } from "../../data/data.types";
+import type { SamplesDataFilters, ParameterGroup } from "../../data/data.types";
 
 import { PARAMETER_GROUPS } from "../../constants";
 import type { BrazillianState } from "../../data/data.types";
 
 import { useStateGeoData } from "../../hooks/useGeoData";
-import { useFilterData } from "../../hooks/useFilterData";
+import { useFilterSamplesData } from "../../hooks/useFilterData";
 import { useParameterGroupsData } from "../../hooks/useParameterGroups";
 
-type Props = DataFilters & {
+type Props = SamplesDataFilters & {
   uf: BrazillianState;
 };
 
@@ -30,7 +30,7 @@ const ChartMapaGrupoParametros: React.FC<Props> = ({
   const { data: geoData, isPending: isGeoPending } = useStateGeoData(uf);
 
   // Carrega as amostras filtradas
-  const { data: samples, isPending: isSamplesPending } = useFilterData({
+  const { data: samples, isPending: isSamplesPending } = useFilterSamplesData({
     uf,
     dateStart,
     dateEnd,

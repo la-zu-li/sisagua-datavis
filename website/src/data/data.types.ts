@@ -37,10 +37,12 @@ export interface Sample {
   nomeArea: string;
 }
 
-export interface DataFilters {
+export interface SamplesDataFilters {
   uf?: BrazillianState;
   dateStart?: Date | string;
   dateEnd?: Date | string;
+  motivoColeta?: MotivoColeta;
+  tipoAbastecimento?: TipoAbastecimento;
 }
 
 interface MunicipalityPropertiesRaw {

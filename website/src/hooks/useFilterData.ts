@@ -1,16 +1,33 @@
-import type { DataFilters } from "../data/data.types";
-import { filterSamples } from "../data/loader";
-import { useSamplesData } from "./useData";
+import type { ParameterGroup, SamplesDataFilters } from "../data/data.types";
+import { filterSamplesData, filterParameterGroupsData } from "../data/filter";
+import { useSamplesData, useParameterGroupsData } from "./useData";
 import { useMemo } from "react";
+import type { UseQueryResult } from "@tanstack/react-query";
 
-export function useFilterData(filters: DataFilters) {
-  const { data, ...rest } = useSamplesData();
+export function useFilterData<D, F>(
+  useDataFn: () => UseQueryResult<D[], Error>,
+  filterFn: (data: D[], filters: F) => D[],
+  filters: F,
+) {
+  const { data, ...rest } = useDataFn();
 
   const filteredData = useMemo(() => {
     if (!data) return undefined;
 
-    return filterSamples(data, filters);
+    return filterFn(data, filters);
   }, [data, filters]);
 
   return { data: filteredData, ...rest };
+}
+
+export function useFilterSamplesData(filters: SamplesDataFilters) {
+  return useFilterData(useSamplesData, filterSamplesData, filters);
+}
+
+export function useFilterParameterGroupsData(parameterGroup?: ParameterGroup) {
+  return useFilterData(
+    useParameterGroupsData,
+    filterParameterGroupsData,
+    parameterGroup,
+  );
 }

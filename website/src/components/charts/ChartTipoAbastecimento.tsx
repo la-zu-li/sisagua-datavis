@@ -4,14 +4,14 @@ import { vegaOptions } from "../../vegaOptions";
 import * as vl from "vega-lite-api";
 import type {
   Sample,
-  DataFilters,
+  SamplesDataFilters,
   BrazillianState,
 } from "../../data/data.types";
 import { useStateGeoData } from "../../hooks/useGeoData";
-import { useFilterData } from "../../hooks/useFilterData";
+import { useFilterSamplesData } from "../../hooks/useFilterData";
 import { useTransformData } from "../../hooks/useTransformData";
 
-type Props = DataFilters & {
+type Props = SamplesDataFilters & {
   uf: BrazillianState;
 };
 const ChartTipoAbastecimento: React.FC<Props> = ({
@@ -20,7 +20,7 @@ const ChartTipoAbastecimento: React.FC<Props> = ({
   dateEnd,
 }) => {
   const { data: geoData, isPending: isGeoPending } = useStateGeoData(uf);
-  const { data: samples, isPending: isSamplesPending } = useFilterData({
+  const { data: samples, isPending: isSamplesPending } = useFilterSamplesData({
     uf,
     dateStart,
     dateEnd,

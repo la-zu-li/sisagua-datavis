@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import * as d3 from "d3";
 import * as vl from "vega-lite-api";
 import { VegaEmbed } from "react-vega";
@@ -8,18 +8,19 @@ import Form from "react-bootstrap/Form";
 import { vegaOptions } from "../../vegaOptions";
 
 import { useBrazilGeoData, useStateGeoData } from "../../hooks/useGeoData";
-import { useFilterData } from "../../hooks/useFilterData";
+import {
+  useFilterParameterGroupsData,
+  useFilterSamplesData,
+} from "../../hooks/useFilterData";
 import { useParameterGroupsData } from "../../hooks/useParameterGroups";
 import { useTransformData } from "../../hooks/useTransformData";
 import { useJoinData } from "../../hooks/useJoinData";
 
 import type {
   Sample,
-  DataFilters,
+  SamplesDataFilters,
   TipoAbastecimento,
   ParameterGroup,
-  MotivoColeta,
-  MotivoColetaCount,
 } from "../../data/data.types";
 
 import StateSelect, { type GeoSelection } from "../ui-components/StateSelect";
@@ -59,15 +60,11 @@ type AggregatedParameters = {
   quantidadeAmostras: number;
 };
 
-type Props = Omit<DataFilters, "uf"> & {
-  uf?: GeoSelection;
+type Props = {
+  initialUf?: GeoSelection;
 };
 
-const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
-  uf = "CE",
-  dateStart,
-  dateEnd,
-}) => {
+const ChartTipoAbastecimentoMulti: React.FC<Props> = ({ initialUf = "CE" }) => {
   //
   // Dropdown states
   //
@@ -77,21 +74,12 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
   const [selectedGroup, setSelectedGroup] =
     useState<ParameterGroupSelection>("Todos os grupos");
   // Estado selecionado no dropdown
-  const [selectedUf, setSelectedUf] = useState<GeoSelection>(uf);
-  const [selectedDateStart, setSelectedDateStart] = useState(
-    dateStart instanceof Date
-      ? formatDateInput(dateStart)
-      : /^\d{4}$/.test(dateStart ?? "")
-        ? `${dateStart}-01-01`
-        : (dateStart ?? ""),
-  );
-  const [selectedDateEnd, setSelectedDateEnd] = useState(
-    dateEnd instanceof Date
-      ? formatDateInput(dateEnd)
-      : /^\d{4}$/.test(dateEnd ?? "")
-        ? `${dateEnd}-12-31`
-        : (dateEnd ?? ""),
-  );
+  const [selectedUf, setSelectedUf] = useState<GeoSelection>(initialUf);
+
+  const dateBounds = { start: new Date("2002-01-01"), end: new Date() };
+
+  const [selectedDateStart, setSelectedDateStart] = useState(dateBounds.start);
+  const [selectedDateEnd, setSelectedDateEnd] = useState(dateBounds.end);
   const [appliedDateStart, setAppliedDateStart] = useState(selectedDateStart);
   const [appliedDateEnd, setAppliedDateEnd] = useState(selectedDateEnd);
   //
@@ -102,77 +90,24 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
   const { data: geoData, isPending: isGeoPending } =
     selectedUf == "BR" ? useBrazilGeoData() : useStateGeoData(selectedUf);
 
-  const { data: allUfSamples, isPending: isSamplesPending } = useFilterData({
-    // Brasil significa não filtrar pela UF
-    uf: selectedUf === "BR" ? undefined : selectedUf,
-  });
-
-  const dateBounds = useMemo(() => {
-    const start = dateStart
-      ? dateStart instanceof Date
-        ? dateStart
-        : /^\d{4}$/.test(dateStart)
-          ? new Date(Number(dateStart), 0, 1)
-          : new Date(dateStart)
-      : allUfSamples
-        ? d3.min(allUfSamples, (sample) => sample.date)
-        : undefined;
-    const end = dateEnd
-      ? dateEnd instanceof Date
-        ? dateEnd
-        : /^\d{4}$/.test(dateEnd)
-          ? new Date(Number(dateEnd), 11, 31)
-          : new Date(dateEnd)
-      : allUfSamples
-        ? d3.max(allUfSamples, (sample) => sample.date)
-        : undefined;
-
-    return { start, end };
-  }, [allUfSamples, dateStart, dateEnd]);
-
-  useEffect(() => {
-    const start = dateBounds.start;
-    const end = dateBounds.end;
-    if (!start || !end) return;
-
-    const startInput = formatDateInput(start);
-    const endInput = formatDateInput(end);
-
-    setSelectedDateStart((current) => current || startInput);
-    setSelectedDateEnd((current) => current || endInput);
-    setAppliedDateStart((current) => current || startInput);
-    setAppliedDateEnd((current) => current || endInput);
-  }, [dateBounds.start, dateBounds.end]);
-
-  const samples = useMemo(() => {
-    if (!allUfSamples) return undefined;
-
-    const start = appliedDateStart ? new Date(appliedDateStart) : undefined;
-    const end = appliedDateEnd ? new Date(appliedDateEnd) : undefined;
-
-    return allUfSamples.filter((sample) => {
-      if (start && sample.date < start) return false;
-      if (end && sample.date > end) return false;
-      return true;
+  const { data: allUfSamples, isPending: isSamplesPending } =
+    useFilterSamplesData({
+      // Brasil significa não filtrar pela UF
+      uf: selectedUf === "BR" ? undefined : selectedUf,
+      dateStart: appliedDateStart,
+      dateEnd: appliedDateEnd,
+      motivoColeta:
+        selectedMotivo === "Todos os motivos" ? undefined : selectedMotivo,
     });
-  }, [allUfSamples, appliedDateStart, appliedDateEnd]);
 
   const { data: parameterGroups, isPending: isGroupsPending } =
-    useParameterGroupsData();
+    useFilterParameterGroupsData(
+      selectedGroup === "Todos os grupos" ? undefined : selectedGroup,
+    );
 
-  //
-  // Filter samples by parameter group
-  //
-
-  const selectedParameterGroups = useMemo(() => {
-    if (!parameterGroups) return undefined;
-
-    if (selectedGroup === "Todos os grupos") {
-      return parameterGroups;
-    }
-
-    return parameterGroups.filter((d) => d.grupoParametros === selectedGroup);
-  }, [parameterGroups, selectedGroup]);
+  // Remove afterwards
+  const selectedParameterGroups = parameterGroups;
+  const samples = allUfSamples;
 
   const filteredSamples = useMemo(() => {
     if (!samples || !selectedParameterGroups) {
@@ -568,17 +503,10 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
     .params(tipoAbastecimentoFilter, geocodigoFilter);
 
   const spec = panel.toSpec();
-  const dateInputMin = dateBounds.start
-    ? formatDateInput(dateBounds.start)
-    : undefined;
-  const dateInputMax = dateBounds.end
-    ? formatDateInput(dateBounds.end)
-    : undefined;
 
   return (
     <section>
       <h2>Análise de abastecimento e parâmetros</h2>
-
       <div className="filters-container">
         <StateSelect value={selectedUf} onChange={setSelectedUf} />
         <MapModeSelect value={mapMode} onChange={setMapMode} />
@@ -591,63 +519,50 @@ const ChartTipoAbastecimentoMulti: React.FC<Props> = ({
           onChange={setSelectedMotivo}
         />
       </div>
-
-      {dateInputMin !== undefined && dateInputMax !== undefined && (
-        <Form
-          className="d-flex align-items-end gap-3 flex-wrap mb-3"
-          aria-label="Limites de data"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setAppliedDateStart(selectedDateStart);
-            setAppliedDateEnd(selectedDateEnd);
-          }}
-        >
-          <Form.Group controlId="date-start">
-            <Form.Label>Data inicial</Form.Label>
-            <Form.Control
-              type="date"
-              required
-              min={dateInputMin}
-              max={selectedDateEnd || dateInputMax}
-              value={formatDateInput(selectedDateStart)}
-              onChange={(event) => setSelectedDateStart(event.target.value)}
-            />
-          </Form.Group>
-          <Form.Group controlId="date-end">
-            <Form.Label>Data final</Form.Label>
-            <Form.Control
-              type="date"
-              required
-              min={selectedDateStart || dateInputMin}
-              max={dateInputMax}
-              value={formatDateInput(selectedDateEnd)}
-              onChange={(event) => setSelectedDateEnd(event.target.value)}
-            />
-          </Form.Group>
-          <Button type="submit" variant="primary">
-            Aplicar
-          </Button>
-        </Form>
-      )}
+      <Form
+        className="d-flex align-items-end gap-3 flex-wrap mb-3"
+        aria-label="Limites de data"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setAppliedDateStart(selectedDateStart);
+          setAppliedDateEnd(selectedDateEnd);
+        }}
+      >
+        <Form.Group controlId="date-start">
+          <Form.Label>Data inicial</Form.Label>
+          <Form.Control
+            type="date"
+            required
+            value={selectedDateStart.toLocaleDateString("en-CA")}
+            onChange={(event) =>
+              setSelectedDateStart(new Date(event.target.value))
+            }
+          />
+        </Form.Group>
+        <Form.Group controlId="date-end">
+          <Form.Label>Data final</Form.Label>
+          <Form.Control
+            type="date"
+            required
+            min={formatDateInput(selectedDateStart)}
+            value={formatDateInput(selectedDateEnd)}
+            onChange={(event) =>
+              setSelectedDateEnd(new Date(event.target.value))
+            }
+          />
+        </Form.Group>
+        <Button type="submit" variant="primary">
+          Aplicar
+        </Button>
+      </Form>
 
       <VegaEmbed key={selectedUf} spec={spec} options={vegaOptions} />
     </section>
   );
 };
 
-function formatDateInput(value: Date | string | undefined): string {
-  if (!value) return "";
-  if (typeof value === "string") {
-    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return "";
-    value = date;
-  }
-
-  const year = value.getFullYear();
-  const month = String(value.getMonth() + 1).padStart(2, "0");
-  const day = String(value.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+function formatDateInput(value: Date): string {
+  return value.toLocaleDateString("en-CA");
 }
 
 //
