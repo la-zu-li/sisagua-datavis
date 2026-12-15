@@ -1,6 +1,10 @@
 import type { ParameterGroup, SamplesDataFilters } from "../data/data.types";
 import { filterSamplesData, filterParameterGroupsData } from "../data/filter";
-import { useSamplesData, useParameterGroupsData } from "./useData";
+import {
+  useBrazilSamplesData,
+  useStateSamplesData,
+  useParameterGroupsData,
+} from "./useData";
 import { useMemo } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 
@@ -21,7 +25,12 @@ export function useFilterData<D, F>(
 }
 
 export function useFilterSamplesData(filters: SamplesDataFilters) {
-  return useFilterData(useSamplesData, filterSamplesData, filters);
+  const { uf } = filters;
+  const useDataFn = uf ? () => useStateSamplesData(uf) : useBrazilSamplesData;
+  return useFilterData(useDataFn, filterSamplesData, {
+    ...filters,
+    uf: undefined,
+  });
 }
 
 export function useFilterParameterGroupsData(parameterGroup?: ParameterGroup) {

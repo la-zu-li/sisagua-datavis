@@ -6,7 +6,7 @@ import { BRAZILLIAN_STATES_UF_LIST } from "../constants";
 export function useStateGeoData(uf: BrazillianState) {
   return useQuery({
     queryKey: ["geodata", uf],
-    queryFn: () => loadStateGeoData(uf!),
+    queryFn: () => loadStateGeoData(uf),
     enabled: uf !== null,
   });
 }
