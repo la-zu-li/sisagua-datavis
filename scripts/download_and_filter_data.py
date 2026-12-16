@@ -1,112 +1,12 @@
-import zipfile
 from pathlib import Path
-from urllib.request import urlretrieve
 
-import duckdb
 import numpy as np
 import pandas as pd
-from slugify import slugify
 
-DATASET_URL = (
-    "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/"
-    + "SISAGUA/vigilancia_demais_parametros_csv.zip"
-)
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-
-TMP_FOLDER = PROJECT_ROOT / "tmp"
-ZIP_PATH = TMP_FOLDER / "vigilancia_demais_parametros.zip"
-CSV_PATH = ZIP_PATH.with_suffix(".csv")
-
-DATA_FOLDER = PROJECT_ROOT / "website" / "data"
-
-TMP_FOLDER.mkdir(parents=True, exist_ok=True)
-DATA_FOLDER.mkdir(parents=True, exist_ok=True)
-
-VMP_REFERENCE = PROJECT_ROOT / "docs" / "referencia_vmp_atual.csv"
-
-print("Downloading file...")
-urlretrieve(DATASET_URL, ZIP_PATH)
-
-print("Extracting...")
-with zipfile.ZipFile(ZIP_PATH, "r") as zip_ref:
-    zip_ref.extractall(TMP_FOLDER)
-
-
-DB = f"""
-read_csv(
-        '{CSV_PATH}',
-        encoding='cp1252',
-        delim=';',
-        header=true,
-    )
-"""
-
-SAMPLE_COLUMNS = [
-    "Número da amostra",
-    "Região Geográfica",
-    "UF",
-    "Regional de Saúde",
-    "Município",
-    "Código IBGE",
-    "Motivo da coleta",
-    "Tipo da Forma de Abastecimento",
-    "Nome da Forma de Abastecimento",
-    "Data da Coleta",
-    "Procedência da Coleta",
-    "Zona",
-    "Categoria Área",
-    "Área",
-]
-
-ANALYSIS_COLUMNS = [
-    "Grupo de parâmetros",
-    "Parâmetro (demais parâmetros)",
-    "LD",
-    "LQ",
-    "Resultado",
-]
-
-ALL_COLUMNS = SAMPLE_COLUMNS + ANALYSIS_COLUMNS
-
-
-def run_and_validate_query(query: str) -> pd.DataFrame:
-    result = duckdb.sql(query)
-    assert result is not None, "Query failed to execute."
-    return result.df()
-
-
-def filter_data(db):
-    print("Filtering data...")
-    query = f"""
-        SELECT {", ".join([f'"{c}"' for c in  ALL_COLUMNS])}
-
-        FROM {db}
-    """
-    return run_and_validate_query(query)
-
-
-def get_parameters(db):
-    print("Getting parameters summary...")
-    return run_and_validate_query(f"""
-    SELECT 
-        "Grupo de parâmetros",
-        "Parâmetro (demais parâmetros)",
-        COUNT(*) AS "Número de registros"
-    FROM "{db}"
-    GROUP BY
-        "Grupo de parâmetros",
-        "Parâmetro (demais parâmetros)"
-    ORDER BY
-        "Grupo de parâmetros",
-        "Parâmetro (demais parâmetros)"
-    """)
-
-
-def remove_unwanted_whitespace(df: pd.DataFrame) -> pd.DataFrame:
-    for col in df.columns:
-        if df[col].dtype == "object":
-            df[col] = df[col].str.strip()
-    return df
+from .src.config import DATA_FOLDER, VMP_REFERENCE
+from .src.dataloader import ANALYSIS_COLUMNS, SAMPLE_COLUMNS, DataLoader
+from .src.download import download_dataset
+from .src.utils import remove_unwanted_whitespace, slugify_column
 
 
 def separate_samples_and_analyses(data: pd.DataFrame):
@@ -196,17 +96,18 @@ def use_vmps_from_reference(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def slugify_column(series: pd.Series) -> pd.Series:
-    """Creates a new column with slugified parameter names for easier handling."""
-    return series.apply(lambda x: slugify(x, separator="_"))
-
-
-def build_parameter_summary(csv_path: str | Path) -> pd.DataFrame:
+def build_parameter_summary(data: pd.DataFrame) -> pd.DataFrame:
     """
     Builds a summary DataFrame with unique parameters, their groups, and VMPs.
     """
+    parameters_count = (
+        data.groupby(["Grupo de parâmetros", "Parâmetro (demais parâmetros)"])
+        .size()
+        .reset_index(name="Número de registros")
+        .sort_values(["Grupo de parâmetros", "Parâmetro (demais parâmetros)"])
+        .reset_index(drop=True)
+    )
 
-    parameters_count = get_parameters(csv_path)
     parameters_info = extract_vmp_from_parameter_dict(parameters_count)
     parameters_info = use_vmps_from_reference(parameters_info)
 
@@ -242,7 +143,9 @@ def save_data_in_parts_per_state(
     return saved_paths
 
 
-data = filter_data(DB)
+dataset_csv_path = download_dataset()
+dataloader = DataLoader(dataset_csv_path)
+data = dataloader.load_data()
 
 # Remove unwanted whitespace
 data = remove_unwanted_whitespace(data)
@@ -250,14 +153,14 @@ data = remove_unwanted_whitespace(data)
 data = split_analyses_by_type(data)
 
 print("Saving filtered data...")
-filtered_csv_path = CSV_PATH.with_suffix(".filtered.csv")
+filtered_csv_path = dataset_csv_path.with_suffix(".filtered.csv")
 data.drop("Número da amostra", axis=1).to_csv(
     filtered_csv_path,
     index=False,
     encoding="utf-8",
 )
 
-parameters_info = build_parameter_summary(filtered_csv_path)
+parameters_info = build_parameter_summary(data)
 
 print("Saving parameters summary...")
 parameters_csv_path = DATA_FOLDER / "parameters_info.csv"
@@ -297,8 +200,6 @@ grouped_parameters_paths = save_data_in_parts_per_state(
 
 # ------------------------------------------
 
-ZIP_PATH.unlink(missing_ok=True)
-
 # Exibe os caminhos dos arquivos
 print("Filtered data saved to:", filtered_csv_path.absolute())
 print("Parameters summary saved to:", parameters_csv_path.absolute())
@@ -307,5 +208,3 @@ print(
     "Split individual analysis data was saved to:", len(analyses_csv_paths), "UF files"
 )
 print("Split parameter groups saved to:", len(grouped_parameters_paths), "UF files")
-# CSV_PATH.unlink(missing_ok=True)
-# CSV_PATH.unlink(missing_ok=True)
