@@ -2,9 +2,10 @@ import pandas as pd
 from slugify import slugify
 
 
+# TODO: handle numbers with commas in numeric columns
 def remove_unwanted_whitespace(df: pd.DataFrame) -> pd.DataFrame:
     for col in df.columns:
-        if df[col].dtype == "object":
+        if df[col].dtype == "str":
             df[col] = df[col].str.strip()
     return df
 

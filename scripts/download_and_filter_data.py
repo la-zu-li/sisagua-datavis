@@ -175,6 +175,7 @@ parameters_info.to_csv(
     encoding="utf-8",
 )
 
+data = rename_parameters(data)
 
 samples, analyses = separate_samples_and_analyses(data)
 
