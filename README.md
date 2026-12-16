@@ -20,13 +20,15 @@ source .venv/bin/activate
 ```
 
 Install the python dependencies:
+
 ```bash
 pip install -r requirements.txt
 ```
 
 And finally, run the script. It should download the dataset and save a filtered version of it.
+
 ```bash
-python scripts/download_and_filter_data.py
+python -m scripts.download_and_filter_data
 ```
 
 ### Geodata
