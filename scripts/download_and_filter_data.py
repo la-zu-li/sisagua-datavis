@@ -50,6 +50,7 @@ def rename_parameters(df: pd.DataFrame) -> pd.DataFrame:
     df["Parâmetro (demais parâmetros)"] = (
         df["Parâmetro (demais parâmetros)"]
         .str.replace(r"\s*-\s*VMP:.*$", "", regex=True)
+        .str.replace(r"\s*\([^()]*?/L\)\s*$", "", regex=True, case=False)
         .str.strip()
     )
 
@@ -61,18 +62,22 @@ def extract_vmp_from_parameter_dict(df: pd.DataFrame) -> pd.DataFrame:
     Extracts the VMP (Valor Máximo Permitido) from the parameter description
     and adds it as a new column in the DataFrame.
     """
+
+    parameters = df["Parâmetro (demais parâmetros)"]
+
     df["VMP"] = (
-        df["Parâmetro (demais parâmetros)"]
-        .str.extract(r"VMP:\s*([\d.,]+)", expand=False)
+        parameters.str.extract(r"VMP:\s*([\d.,]+)", expand=False)
         .str.replace(",", ".", regex=False)
         .astype(float)
     )
 
-    df["UnidadeVMP"] = (
-        df["Parâmetro (demais parâmetros)"]
-        .str.extract(r"VMP:\s*[\d.,]+\s*(.*)$", expand=False)
-        .str.strip()
-    )
+    # Extracts the unit associated with the VMP.
+    # In its absence, extracts the unit in parentheses at the end of the parameter
+
+    vmp_unit = parameters.str.extract(r"VMP:\s*[\d.,]+\s*([^,]*?/L)\s*$", expand=False)
+    parentheses_unit = parameters.str.extract(r"\(([^()]*/L)\)\s*$", expand=False)
+
+    df["UnidadeVMP"] = vmp_unit.combine_first(parentheses_unit).str.strip()
 
     return rename_parameters(df)
 
